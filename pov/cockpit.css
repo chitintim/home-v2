@@ -25,7 +25,7 @@
    vertically on the page paper. The box (overflow hidden) does the cropping. */
 .scene-cockpit {
   position: absolute; inset: 0;
-  --ck-cam-s: 1; --ck-cam-x: -0.07; --ck-cam-y: -0.13; --ck-slide: 0; --ck-wisp-o: 0;
+  --ck-cam-s: 1; --ck-cam-x: -0.07; --ck-cam-y: -0.13; --ck-slide: 5.729; --ck-wisp-o: 1;
   /* the straight-ahead point, fractions of the box (pilot sits left of the aircraft centreline) */
   --ck-vp-x: 0.375; --ck-vp-y: 0.36;
   /* generated yoke: its hub (the rotation pivot, 50% / 64.02% of the image) sits BELOW the pilot's shaft collar (the round boxed knob at .304, .813 of the
@@ -34,19 +34,19 @@
   --ck-col-x: 0.304; --ck-col-y: 0.888; --ck-yw: 0.18;
   /* throttle lever column (x of the lever, fraction of the box) and the knob centre at idle (viewBox y of 900) */
   --ck-thr-x: 0.49833; --ck-thr-y0: 842;
-  /* hero pose = Alps cruise (p ~ 0.57). JS only overrides these. */
+  /* hero pose = Alps cruise, EXACTLY story(0.57): every value below is read back from the module at p = 0.57 (no hand-typed numbers). JS only overrides these. */
   --ck-p1: 0; --ck-p2: 0; --ck-p3: 1; --ck-p4: 0;
-  --ck-z1: 1; --ck-z2: 1; --ck-z3: 1.175; --ck-z4: 1;   /* z3 = story(0.57) */
+  --ck-z1: 1; --ck-z2: 1.45; --ck-z3: 1.175; --ck-z4: 1;   /* z3 = story(0.57) */
   --ck-wrap-rot: 0;          /* deg */
   --ck-dy: 0;                /* % of wrapper height */
-  --ck-veil: 0; --ck-vd: 0; --ck-clo: 0; --ck-cl: 0.5;
-  --ck-rw-o: 0; --ck-rw-dy: 0; --ck-rw-s: 1;
+  --ck-veil: 0; --ck-vd: -80; --ck-clo: 0; --ck-cl: 0;
+  --ck-rw-o: 0; --ck-rw-dy: 120; --ck-rw-s: 0.08;
   --ck-thr: 0.75;            /* 0 idle .. 1 full */
   --ck-asi: 105;             /* kt */
   --ck-alt: 5500;            /* ft */
   --ck-vsi: 0;               /* fpm */
   --ck-rpm: 2300;
-  --ck-hdg: 160;             /* deg */
+  --ck-hdg: 141.3;             /* deg */
   --ck-pitch: 0;             /* deg nose up */
   --ck-ai-roll: 0;           /* deg, +right bank */
   --ck-ai-erect: 0;          /* deg, engine-start erection tilt */
@@ -58,13 +58,24 @@
   --ck-plate-filter: none;
   --ck-u: 1.6;               /* thinnest stroke, in viewBox user units (see the small-box tiers at the end) */
   /* drawing palette */
-  --ck-ink: #4d5366; --ck-needle: #3a4052; --ck-f0: #f8f8f6; --ck-f1: #f0f1f1; --ck-f2: #d7d7dc; --ck-f3: #cecdd3; --ck-f4: #c3c3c9; --ck-slate: #5d6b78;
+  --ck-ink: #7a8092; --ck-needle: #454b5e; --ck-f0: #f8f8f6; --ck-f1: #f0f1f1; --ck-f2: #d7d7dc; --ck-f3: #cecdd3; --ck-f4: #c3c3c9; --ck-slate: #5d6b78;
   --ck-mar: var(--marine, #0b4f8a); --ck-red: var(--bad, #a5352a);
   color: var(--ck-ink);
 }
+.scene-cockpit .ck-mask {
+  /* the drawing lives IN the paper: multiply makes every white of the (isolated, composited-first) drawing take the colour of the page paper behind the figure box, and
+     the mask fades it into the paper between 1% and 6% (left/right) / 5% (top/bottom) from each edge (the outermost 1% is pure paper): a vignette on an illustration, no frame. The mask is on this
+     untransformed layer (inset 0 = the box), so it stays put while the camera moves inside. The grips are NOT in here (see .ck-cam-ui): a masked focus ring would vanish. */
+  position: absolute; inset: 0; isolation: isolate; mix-blend-mode: multiply;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, transparent 1%, #000 6%, #000 94%, transparent 99%, transparent 100%), linear-gradient(to bottom, transparent 0, transparent 1%, #000 5%, #000 95%, transparent 99%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, transparent 1%, #000 6%, #000 94%, transparent 99%, transparent 100%), linear-gradient(to bottom, transparent 0, transparent 1%, #000 5%, #000 95%, transparent 99%, transparent 100%);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+.scene-cockpit .ck-cam-ui { overflow: visible; pointer-events: none; }
+.scene-cockpit .ck-cam-ui .ck-yoke-grip, .scene-cockpit .ck-cam-ui .ck-throttle-grip { pointer-events: auto; }
 .scene-cockpit .ck-cam {
   position: absolute; left: 0; top: 0; width: 188.68%; aspect-ratio: 4 / 3; overflow: hidden;
-  background: #eef2f6;                 /* pale sky tint: only a fallback until the images load */
+  background: none;
   transform-origin: 0 0;
   transform: translate(calc(var(--ck-cam-x) * 100%), calc(var(--ck-cam-y) * 100%)) scale(var(--ck-cam-s));
 }
@@ -123,12 +134,12 @@
 .scene-cockpit .ck-vl-g { fill: #eef0f2; stroke: #c3c3c9; stroke-width: 1.4px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .scene-cockpit .ck-vc { fill: none; stroke: #c3c3c9; stroke-width: 1.4px; vector-effect: non-scaling-stroke; stroke-linecap: round; }
 
-/* propeller, BEHIND the glass (under img.ck-interior, so the centre post and the glareshield overlap it): running = nothing is drawn (a disc read as a bubble); the
-   engine-start beat fades the stopped blade out and shut-down (p >= .995) fades it in. ONE blade shows, rising up-left into the left pane about 22 degrees above
-   horizontal (hub at scene .50, .485, hidden behind the base of the centre post); the opposite blade points down-right behind the glareshield. */
-.scene-cockpit .ck-blades { position: absolute; left: 26%; top: 28.5%; width: 48%; height: 40%; pointer-events: none; display: block; overflow: visible; opacity: var(--ck-blade); }
-.scene-cockpit .ck-blades path { fill: #e3e5ea; stroke: var(--ck-ink); stroke-width: 1.1px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.scene-cockpit .ck-blades .ck-bl-tw { fill: none; stroke-opacity: .5; stroke-width: .9px; stroke-linecap: round; }
+/* propeller, BEHIND the glass (under img.ck-interior, so the glareshield hides the root): running = nothing is drawn; the engine-start beat fades the stopped blade out and
+   shut-down (p >= .995) fades it in. The classic view over the nose: ONE blade standing up from behind the glareshield right beside the centre post, leaning about
+   14.5 degrees left of vertical (root at scene .468, .478; tip at .437, .318). The svg is the whole scene (viewBox 1200 x 900). */
+.scene-cockpit .ck-blades { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; display: block; overflow: visible; opacity: var(--ck-blade); }
+.scene-cockpit .ck-blades path { fill: #e9ebef; stroke: var(--ck-ink); stroke-width: 1.1px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.scene-cockpit .ck-blades .ck-bl-tw { fill: none; stroke-opacity: .55; stroke-width: .9px; stroke-linecap: round; }
 
 /* ── the generated cabin drawing and the vector layer over it ── */
 .scene-cockpit .ck-interior { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; display: block; pointer-events: none; -webkit-user-select: none; user-select: none; }
@@ -169,6 +180,11 @@
 /* static extras: nearly silent (the dial rings belong to the drawing): a tiny centre dot, two or three ticks, or a cross-hair, all in pale slate */
 .scene-cockpit .ck-xt, .scene-cockpit .ck-xh { fill: none; stroke: #aab0bb; stroke-width: var(--w); stroke-linecap: round; }
 .scene-cockpit .ck-xd { fill: #aab0bb; stroke: none; }
+.scene-cockpit .ck-xn { fill: none; stroke: #9aa1b0; stroke-width: calc(var(--w) * 1.3); stroke-linecap: round; }
+/* the two course-deviation indicators of the fourth column: static, quiet (~70% of the faces' contrast) */
+.scene-cockpit .ck-nv { fill: none; stroke: var(--ck-ink); stroke-opacity: .7; stroke-width: var(--w); stroke-linecap: round; }
+.scene-cockpit .ck-nv-n { stroke: var(--ck-needle); stroke-opacity: .7; stroke-width: calc(var(--w) * 1.5); }
+.scene-cockpit .ck-nv-d { fill: var(--ck-ink); fill-opacity: .7; stroke: none; }
 
 /* vector levers in the generated quadrant block: two slots, knob centre travel 786..842 of the slot's 770..858 (the middle 70%) */
 .scene-cockpit .ck-slot { fill: var(--ck-ink); fill-opacity: .55; }

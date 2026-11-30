@@ -24,7 +24,7 @@ html.pov-on body { overflow-x: visible; }
   overflow: hidden;
   container-type: inline-size;
   background: var(--paper);
-  outline: 1px solid var(--line);
+  outline: none; /* the drawing fades into the paper at its edges (mask in pov/cockpit.css); no frame */
 }
 
 .pov-cap {
@@ -161,7 +161,7 @@ html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .pov {
   grid-column: 1;
   grid-row: 2;
   justify-self: center;
-  width: min(82%, max(170px, calc((100 * var(--svh) - var(--copy-h, 320px)) * 5 / 6)));
+  width: min(90%, max(170px, calc((100 * var(--svh) - var(--copy-h, 320px)) * 5 / 6)));
   transition: width .22s ease;
 }
 
