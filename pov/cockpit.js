@@ -32,6 +32,7 @@
     zoom: { air1: [0.20, 0.27, 1, 1.15], lon: [0.27, 0.48, 1, 1.45], alp: [0.48, 0.66, 1, 1.35], hk: [0.66, 0.84, 1, 1.60], fin: [0.86, 0.94, 1, 1.25] },
     /* runway overlay: ground size = 1; far size on final, growing to 1 at touchdown */
     rwFade: [0.20, 0.27], rwDrop: 120, rwIn: [0.845, 0.87], rwScale: [0.86, 0.955], rwFar: 0.08,
+    keyLand: 0.07,                     // share of the landing-roll travel the threshold keys follow (they stay in view at rest)
     dashSpeed: 18,                     // dash travel (aesthetic metres) per unit of integrated ASI
     start: { rpm: [0.05, 0.75], asi: 5, alt: 15 },   // opening beat: tacho rise (fraction of the beat), amplitude of the ASI (kt) and altimeter (ft) settle
     /* SCRIPTED BANK (degrees, + = right wing down): [p, deg] keyframes, smoothstep between them; zero on the ground, at every veiled swap (.48 .66 .84), at the
@@ -146,7 +147,9 @@
     for (i = 0; i < N; i++) { s += kf(K.bankS, (i + 0.5) / N) / N; t.push(s); }
     return t;
   })();
+  var PHI;   // set once below, after the tables exist
   function tab(t, p) { var x = clamp(p, 0, 1) * N, i = Math.min(N - 1, Math.floor(x)); return t[i] + (t[i + 1] - t[i]) * (x - i); }
+  PHI = (K.dashSpeed * tab(gt, 1)) % (RW.period * RW.count);   // the phase the whole flight leaves the dashes in (see story)
   function zoomOf(z, p) { return z[2] + (z[3] - z[2]) * ss(z[0], z[1], p); }
   function gate(p) { return ss(K.air[0][0], K.air[0][1], p) * (1 - ss(K.air[1][0], K.air[1][1], p)); }
 
@@ -187,8 +190,10 @@
     s.rwo = p < 0.5 ? 1 - ss(K.rwFade[0], K.rwFade[1], p) : ss(K.rwIn[0], K.rwIn[1], p);
     s.rws = p < 0.5 ? 1 - (1 - K.rwFar) * ss(0.27, 0.30, p) : K.rwFar + (1 - K.rwFar) * ss(K.rwScale[0], K.rwScale[1], p);   // the runway SHAPE parameter (see RW)
     s.rwdy = K.rwDrop * ss(0.16, K.rwFade[1], p) * (1 - ss(0.82, 0.84, p));
-    s.travel = K.dashSpeed * tab(gt, p);
-    s.keyTravel = K.dashSpeed * (p < 0.5 ? tab(gt, p) : tab(gt, p) - tab(gt, 0.5));   // the threshold keys start fresh for the landing roll
+    /* dash travel: after the flight the phase is eased (while the runway is invisible, p .5-.8) by PHI so that the stopped aircraft at p = 1 stands on EXACTLY the lattice of
+       the stopped aircraft at p = 0 (travel = 0 mod the dash span). The threshold keys start fresh for the landing roll and creep by only K.keyLand of the roll. */
+    s.travel = K.dashSpeed * tab(gt, p) - (p < 0.5 ? 0 : PHI * ss(0.5, 0.8, p));
+    s.keyTravel = p < 0.5 ? K.dashSpeed * tab(gt, p) : K.keyLand * K.dashSpeed * (tab(gt, p) - tab(gt, 0.5));
     s.gate = gate(p);
     return s;
   }
