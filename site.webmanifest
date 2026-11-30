@@ -1,7 +1,7 @@
 {
   "name": "Tim Lam — Departures",
   "short_name": "Departures",
-  "description": "Tim's live departures board. Hong Kong → London. Live ski-trip count, live coffee count. Claude did 90%.",
+  "description": "Tim's live departures board. Hong Kong → London. Live ski-trip count. Claude did 90%.",
   "start_url": "/",
   "scope": "/",
   "display": "browser",

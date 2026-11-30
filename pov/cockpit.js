@@ -62,7 +62,7 @@
        edge slope hw (half-width = hw * offset below the horizon): hwF .. hwG; near end yn: ynF .. ynG; far end yf: yfF .. 0 (an apex at the vanishing point on the ground).
      Ground: hwG = 4.52 puts the edges at x = -.10 and .85 of the box at the glareshield line (y = .50, 126 box units below the vanishing point). Everything else
      (dashes, keys) is laid out with the same slope, so every line of the runway runs through the vanishing point. Threshold keys: 4 stripes each side, f = fraction of hw. */
-  var RW = { vpx: 0, vpy: 0, kk: 450, period: 5, count: 16, len: 2.8, cut: 260, tilt: 0, wkRel: 0.09,
+  var RW = { vpx: 0, vpy: 0, kk: 450, period: 5, count: 16, len: 2.8, cut: 260, tilt: 0, wkRel: 0.1125,
              farA: 48, farB: 72, keyZ: [5, 11], keyF: [0.20, 0.38, 0.56, 0.74], keyW: 0.07,
              hwG: 4.52, hwF: 0.9, ynG: 600, ynF: 34, yfF: 10 };
   var cur = { hw: RW.hwG, yn: RW.ynG, yf: 0 };   // the shape of the moment, set by render() before the polygons are laid out

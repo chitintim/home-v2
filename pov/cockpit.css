@@ -63,17 +63,17 @@
 .scene-cockpit .ck-mask {
   /* the drawing lives IN the paper: multiply makes every white of the (isolated, composited-first) drawing take the colour of the page paper behind the figure box, and
      two NESTED one-axis masks fade it into the paper (no mask-composite, so Chrome and WebKit cannot differ): .ck-mask fades left and right (pure paper in the outer 1 pct,
-     then an eased ramp to full strength at 12 pct), .ck-mask-v top (1 to 8 pct) and bottom (1 to 7 pct; the throttle knob sits at about 6 pct from the bottom and keeps most of its strength). The ramp is long and eased because the
+     then an eased ramp to full strength at 12 pct on the left, 15 pct on the right where the radio stack ends), .ck-mask-v top (1 to 8 pct) and bottom (1 to 5.5 pct: the throttle knob spans 4.7-7.1 pct from the bottom and stays at 90 pct or more). The ramp is long and eased because the
      focused view ends at scene x .60, where the quadrant and the radio stack are dense: a short ramp reads as a hard edge there. Masks sit on untransformed inset:0
      layers (= the box), so they stay put while the camera moves. The grips are NOT in here (see .ck-cam-ui): a masked focus ring would vanish. */
   position: absolute; inset: 0; isolation: isolate; mix-blend-mode: multiply;
-  -webkit-mask-image: linear-gradient(to right, transparent 0, rgba(0,0,0,0) 1.00%, rgba(0,0,0,0.156) 3.75%, rgba(0,0,0,0.5) 6.50%, rgba(0,0,0,0.844) 9.25%, rgba(0,0,0,1) 12.00%, rgba(0,0,0,1) 88.00%, rgba(0,0,0,0.844) 90.75%, rgba(0,0,0,0.5) 93.50%, rgba(0,0,0,0.156) 96.25%, rgba(0,0,0,0) 99.00%, transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0, rgba(0,0,0,0) 1.00%, rgba(0,0,0,0.156) 3.75%, rgba(0,0,0,0.5) 6.50%, rgba(0,0,0,0.844) 9.25%, rgba(0,0,0,1) 12.00%, rgba(0,0,0,1) 88.00%, rgba(0,0,0,0.844) 90.75%, rgba(0,0,0,0.5) 93.50%, rgba(0,0,0,0.156) 96.25%, rgba(0,0,0,0) 99.00%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0, rgba(0,0,0,0) 1.00%, rgba(0,0,0,0.156) 3.75%, rgba(0,0,0,0.5) 6.50%, rgba(0,0,0,0.844) 9.25%, rgba(0,0,0,1) 12.00%, rgba(0,0,0,1) 85.00%, rgba(0,0,0,0.844) 88.50%, rgba(0,0,0,0.5) 92.00%, rgba(0,0,0,0.156) 95.50%, rgba(0,0,0,0) 99.00%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, rgba(0,0,0,0) 1.00%, rgba(0,0,0,0.156) 3.75%, rgba(0,0,0,0.5) 6.50%, rgba(0,0,0,0.844) 9.25%, rgba(0,0,0,1) 12.00%, rgba(0,0,0,1) 85.00%, rgba(0,0,0,0.844) 88.50%, rgba(0,0,0,0.5) 92.00%, rgba(0,0,0,0.156) 95.50%, rgba(0,0,0,0) 99.00%, transparent 100%);
 }
 .scene-cockpit .ck-mask-v {
   position: absolute; inset: 0;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, rgba(0,0,0,0) 1.00%, rgba(0,0,0,0.156) 2.75%, rgba(0,0,0,0.5) 4.50%, rgba(0,0,0,0.844) 6.25%, rgba(0,0,0,1) 8.00%, rgba(0,0,0,1) 93.00%, rgba(0,0,0,0.844) 94.50%, rgba(0,0,0,0.5) 96.00%, rgba(0,0,0,0.156) 97.50%, rgba(0,0,0,0) 99.00%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, rgba(0,0,0,0) 1.00%, rgba(0,0,0,0.156) 2.75%, rgba(0,0,0,0.5) 4.50%, rgba(0,0,0,0.844) 6.25%, rgba(0,0,0,1) 8.00%, rgba(0,0,0,1) 93.00%, rgba(0,0,0,0.844) 94.50%, rgba(0,0,0,0.5) 96.00%, rgba(0,0,0,0.156) 97.50%, rgba(0,0,0,0) 99.00%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, rgba(0,0,0,0) 1.00%, rgba(0,0,0,0.156) 2.75%, rgba(0,0,0,0.5) 4.50%, rgba(0,0,0,0.844) 6.25%, rgba(0,0,0,1) 8.00%, rgba(0,0,0,1) 94.50%, rgba(0,0,0,0.844) 95.62%, rgba(0,0,0,0.5) 96.75%, rgba(0,0,0,0.156) 97.88%, rgba(0,0,0,0) 99.00%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, rgba(0,0,0,0) 1.00%, rgba(0,0,0,0.156) 2.75%, rgba(0,0,0,0.5) 4.50%, rgba(0,0,0,0.844) 6.25%, rgba(0,0,0,1) 8.00%, rgba(0,0,0,1) 94.50%, rgba(0,0,0,0.844) 95.62%, rgba(0,0,0,0.5) 96.75%, rgba(0,0,0,0.156) 97.88%, rgba(0,0,0,0) 99.00%, transparent 100%);
 }
 .scene-cockpit .ck-cam-ui { overflow: visible; pointer-events: none; }
 .scene-cockpit .ck-cam-ui .ck-yoke-grip, .scene-cockpit .ck-cam-ui .ck-throttle-grip { pointer-events: auto; }
@@ -122,9 +122,9 @@
 /* the runway is pale paper tarmac with hairline ink lines. Its SHAPE (edge slope, near and far end) is a pure function of --ck-rw-s, rewritten by the
    module as polygon points (a wide ground-roll wedge that blends into a narrow far trapezoid on final); CSS only fades it and drops it away in the climb. */
 .scene-cockpit .ck-runway { opacity: var(--ck-rw-o); transform: translate(0, calc(var(--ck-rw-dy) * 1px)); }
-.scene-cockpit .ck-rw-surface { fill: #dfe2e6; stroke: none; }
-.scene-cockpit .ck-rw-edge { fill: none; stroke: var(--ck-ink); stroke-width: 1.2px; stroke-opacity: .75; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.scene-cockpit .ck-dash, .scene-cockpit .ck-pk { fill: #fefffe; stroke: var(--ck-ink); stroke-width: .9px; stroke-opacity: .6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.scene-cockpit .ck-rw-surface { fill: #d3d8de; stroke: none; }
+.scene-cockpit .ck-rw-edge { fill: none; stroke: #666c80; stroke-width: 1.5px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.scene-cockpit .ck-dash, .scene-cockpit .ck-pk { fill: #666c80; stroke: #666c80; stroke-width: .6px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }   /* solid slate marks on the pale tarmac */
 .scene-cockpit .ck-cloud { fill: #fefffe; stroke: #c3c3c9; stroke-width: 1.4px; vector-effect: non-scaling-stroke; stroke-linejoin: round; opacity: var(--ck-clo); --k: 3;
   transform: scale(calc(0.25 + var(--ck-cl) * var(--k))); }
 .scene-cockpit .ck-cloud-b { --k: 2.5; fill: #eef0f2; }
