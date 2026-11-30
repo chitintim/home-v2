@@ -1,0 +1,272 @@
+/* COCKPIT (left seat, PA-28). All selectors scoped under .scene-cockpit.
+   PLATE ASSUMPTION: every cockpit plate (2000x1125) has its HORIZON at 50% of its height (y = 562.5).
+   The plate wrapper (.ck-wrap) is x -100..1300, y -136.75..650.75 in the 1200x900 box (116.67% x 87.5% of the box),
+   so plate horizon = box y 257 = 45% down the windscreen aperture. Wrapper rotates/shifts about the aperture centre
+   (600,279). Aperture (ONE source of truth, shared with the SVG frame path in the fragment): --ck-ap below.
+
+   PLATE NUDGES (for aligning generated artwork without touching anything else): --ck-h1 (airfield), --ck-h2 (climb),
+   --ck-h3 (alps). Each is the vertical offset of that plate inside the wrapper, as a percentage of the wrapper height
+   (default 0%; POSITIVE MOVES THE IMAGE DOWN, so the horizon moves down). Write the unit: --ck-h2: 2.5%.
+   SAFE RANGE +-6% (about +-47 box units): the wrapper's overscan (200 units above the aperture, 155 below) still covers
+   the aperture at full pitch shift (81 units) plus 12 degrees of bank. Beyond that an edge can show. Implemented as a
+   `translate` on the <img> (with a `transform` fallback where the individual property is unsupported).
+
+   RUNWAY PERSPECTIVE (drawn in the fragment's .ck-world svg, 1:1 with box units): ONE vanishing point at box (620, 257)
+   = 51.7% x, 28.6% y, on the horizon, 20 units right of the aperture centre (the pilot sits in the LEFT seat, so the
+   centreline vanishes slightly right of the eye-line). The centreline leaves it at dx/dy = +0.2; the edges at dx/dy
+   = -1.25 (left) and +1.65 (right), i.e. +-1.45 about the centreline: a symmetric trapezoid, every edge a line through
+   the vanishing point. The dash quads (pov/cockpit.js dashGeom/dashQuad) have their sides on lines through it too.
+
+   SVG MOVING PARTS: each is a <g> drawn about its own origin (0,0) inside a parent <g transform="translate(cx cy)">, and
+   CSS only does `transform: rotate()/translate()` on it with transform-box: view-box; transform-origin: 0 0
+   (no fill-box, no % origins, no individual rotate/translate/scale on SVG children, no <use>).
+   Animates only transform-ish properties and opacity. No gradients, no filters. */
+
+.scene-cockpit {
+  position: absolute; inset: 0;
+  /* aperture polygon, percent of the box: BL, TL, TR, BR = (96,495) (240,63) (960,63) (1104,495) of 1200x900 */
+  --ck-ap: 8% 55%, 20% 7%, 80% 7%, 92% 55%;
+  /* hero pose = p 1 cruise. JS only overrides these. */
+  --ck-p1: 0; --ck-p2: 0; --ck-p3: 1;
+  --ck-wrap-rot: 0;          /* deg */
+  --ck-dy: 0;                /* % of wrapper height */
+  --ck-veil: 0; --ck-vd: 0; --ck-clo: 0; --ck-cl: 0.5;
+  --ck-rw-o: 0; --ck-rw-dy: 0;
+  --ck-thr: 0.75;            /* 0 idle .. 1 full */
+  --ck-asi: 105;             /* kt */
+  --ck-alt: 5500;            /* ft */
+  --ck-vsi: 0;               /* fpm */
+  --ck-rpm: 2300;
+  --ck-hdg: 130;             /* deg */
+  --ck-pitch: 0;             /* deg nose up */
+  --ck-ai-roll: 0;           /* deg, +right bank */
+  --ck-ai-erect: 0;          /* deg, engine-start erection tilt */
+  --ck-tc: 0;                /* deg */
+  --ck-yoke: 0;              /* deg */
+  --ck-blade: 0;             /* blades visible only when engine stopped */
+  --ck-disc: 1;
+  --ck-h1: 0%; --ck-h2: 0%; --ck-h3: 0%;   /* plate nudges, see above */
+  --ck-k: 1; --ck-k2: 1;     /* stroke multipliers for small boxes (fine / medium), raised in the small-box rules below */
+  color: var(--text, #ece9e2);
+}
+
+/* ── world: plates + code-drawn overlays, clipped to the windscreen ── */
+.scene-cockpit .ck-plates { position: absolute; inset: 0; clip-path: polygon(var(--ck-ap)); }
+.scene-cockpit .ck-wrap {
+  position: absolute; left: -8.3333%; top: -15.1944%; width: 116.6667%; height: 87.5%;
+  transform-origin: 50% 52.794%;
+  rotate: calc(var(--ck-wrap-rot) * 1deg);
+  translate: 0 calc(var(--ck-dy) * 1%);
+  will-change: transform;
+}
+.scene-cockpit .ck-plate { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.scene-cockpit .ck-plate[data-plate="airfield"] { translate: 0 var(--ck-h1); }
+.scene-cockpit .ck-plate[data-plate="climb"]    { translate: 0 var(--ck-h2); }
+.scene-cockpit .ck-plate[data-plate="alps"]     { translate: 0 var(--ck-h3); }
+@supports not (translate: 0) {
+  .scene-cockpit .ck-wrap { transform: translate(0, calc(var(--ck-dy) * 1%)) rotate(calc(var(--ck-wrap-rot) * 1deg)); }
+  .scene-cockpit .ck-plate[data-plate="airfield"] { transform: translateY(var(--ck-h1)); }
+  .scene-cockpit .ck-plate[data-plate="climb"]    { transform: translateY(var(--ck-h2)); }
+  .scene-cockpit .ck-plate[data-plate="alps"]     { transform: translateY(var(--ck-h3)); }
+}
+.scene-cockpit .ck-plate[data-plate="airfield"] { opacity: var(--ck-p1); }
+.scene-cockpit .ck-plate[data-plate="climb"]    { opacity: var(--ck-p2); }
+.scene-cockpit .ck-plate[data-plate="alps"]     { opacity: var(--ck-p3); }
+.scene-cockpit .ck-world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* SVG moving parts: about their own origin only (see header) */
+.scene-cockpit .ck-runway, .scene-cockpit .ck-cloud, .scene-cockpit .ck-hand, .scene-cockpit .ck-ai-roll, .scene-cockpit .ck-ai-pitch,
+.scene-cockpit .ck-dg-card, .scene-cockpit .ck-tc-plane, .scene-cockpit .ck-thr-lever, .scene-cockpit .ck-yoke,
+.scene-cockpit .ck-veil-a, .scene-cockpit .ck-veil-b { transform-box: view-box; transform-origin: 0 0; }
+.scene-cockpit .ck-runway { opacity: var(--ck-rw-o); transform: translate(0, calc(var(--ck-rw-dy) * 1px)); }
+.scene-cockpit .ck-rw-surface { fill: #2b3139; stroke: none; }   /* flat dark asphalt, clearly apart from the grass */
+.scene-cockpit .ck-rw-edge { fill: var(--dim, #9db8d2); }
+.scene-cockpit .ck-dash, .scene-cockpit .ck-pk { fill: var(--text, #ece9e2); }
+.scene-cockpit .ck-cloud { fill: var(--text, #ece9e2); opacity: var(--ck-clo); --k: 3;
+  transform: translate(620px, 257px) scale(calc(0.25 + var(--ck-cl) * var(--k))) translate(-620px, -257px); }
+.scene-cockpit .ck-cloud-b { --k: 2.5; }
+.scene-cockpit .ck-cloud-c { --k: 3.6; }
+.scene-cockpit .ck-veil { fill: #d6dce2; opacity: var(--ck-veil); }
+/* veil line art: flat, no blur. Lobes and contour lines drift (opposite ways) with --ck-vd, a pure function of p (0.58..0.70) */
+.scene-cockpit .ck-veil-art { opacity: var(--ck-veil); }
+.scene-cockpit .ck-veil-a { transform: translate(calc(var(--ck-vd) * 1px), 0); }
+.scene-cockpit .ck-veil-b { transform: translate(calc(var(--ck-vd) * -1px), 0); }
+.scene-cockpit .ck-vl-t { fill: var(--text, #ece9e2); }
+.scene-cockpit .ck-vl-g { fill: #bcc6d0; }
+.scene-cockpit .ck-vc { fill: none; stroke-width: calc(4px * var(--ck-k)); stroke-linecap: round; }
+.scene-cockpit .ck-vc-d { stroke: var(--dim, #9db8d2); }
+.scene-cockpit .ck-vc-t { stroke: var(--tint, #8cc4f2); }
+
+/* ── cabin art ── */
+.scene-cockpit .ck-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.scene-cockpit .ck-wsky { fill: var(--tint, #8cc4f2); }
+.scene-cockpit .ck-wing { fill: var(--text, #ece9e2); stroke: var(--ink, #04162a); stroke-width: 4; stroke-linejoin: round; }
+.scene-cockpit .ck-interior { fill: var(--flap, #0c335c); }
+.scene-cockpit .ck-stormwin { fill: none; stroke: var(--ink, #04162a); stroke-width: calc(5px * var(--ck-k2)); stroke-linejoin: round; }
+.scene-cockpit .ck-storm-in { fill: none; stroke: var(--dim, #9db8d2); stroke-width: 3; stroke-linejoin: round; }
+/* the storm window is a small pane: dropped when the box is too narrow for it to read (< 14 px wide at its low corner) */
+@supports (container-type: inline-size) { @container (max-width: 289px) { .scene-cockpit .ck-stormwin, .scene-cockpit .ck-storm-in, .scene-cockpit .ck-storm-latch { display: none; } } }
+@supports not (container-type: inline-size) { @media (max-width: 320px) { .scene-cockpit .ck-stormwin, .scene-cockpit .ck-storm-in, .scene-cockpit .ck-storm-latch { display: none; } } }
+.scene-cockpit .ck-latch { fill: var(--dim, #9db8d2); }
+.scene-cockpit .ck-frame { fill: none; stroke: var(--ink, #04162a); stroke-width: 14; stroke-linejoin: round; }
+.scene-cockpit .ck-winframe { fill: none; stroke: var(--ink, #04162a); stroke-width: calc(8px * var(--ck-k2)); stroke-linejoin: round; stroke-linecap: butt; }
+.scene-cockpit .ck-sill { fill: var(--rule-2, #2a5d8f); }
+.scene-cockpit .ck-pillar { fill: none; stroke: var(--rule-2, #2a5d8f); stroke-width: calc(4px * var(--ck-k)); stroke-linecap: round; }
+.scene-cockpit .ck-header { fill: var(--bg, #082747); }
+.scene-cockpit .ck-header-edge { stroke: var(--ink, #04162a); stroke-width: 4; }
+.scene-cockpit .ck-visor { fill: var(--flap, #0c335c); stroke: var(--rule-2, #2a5d8f); stroke-width: 3; }
+.scene-cockpit .ck-visor-ln { stroke: var(--rule-2, #2a5d8f); stroke-width: 3; }
+.scene-cockpit .ck-bracket { stroke: var(--ink, #04162a); stroke-width: 6; }
+.scene-cockpit .ck-compass-body { fill: var(--ink, #04162a); stroke: var(--dim, #9db8d2); stroke-width: 3; }
+.scene-cockpit .ck-compass-card { fill: var(--bg, #082747); }
+.scene-cockpit .ck-compass-mark { stroke: var(--text, #ece9e2); stroke-width: 2.5; fill: none; }
+.scene-cockpit .ck-compass-n { fill: var(--tint, #8cc4f2); }
+
+/* propeller disc: its own layer between the plates and .ck-art (ellipse cx 650 cy 452 rx 270 ry 105 of the box); the cowl in the art covers its lower part */
+.scene-cockpit .ck-prop { position: absolute; left: 31.6667%; top: 38.5556%; width: 45%; height: 23.3333%; opacity: var(--ck-disc); pointer-events: none; }
+.scene-cockpit .ck-prop-disc { position: absolute; inset: 0; border-radius: 50%; background: var(--text, #ece9e2); opacity: .085; will-change: opacity; animation: ck-shimmer .9s ease-in-out infinite alternate; }
+.scene-cockpit .ck-blades { opacity: var(--ck-blade); }
+.scene-cockpit .ck-blades path, .scene-cockpit .ck-blades circle { fill: var(--ink, #04162a); stroke: var(--rule-2, #2a5d8f); stroke-width: 3; stroke-linejoin: round; }
+.scene-cockpit .ck-cowl { fill: var(--bg, #082747); stroke: var(--ink, #04162a); stroke-width: 4; stroke-linejoin: round; }
+.scene-cockpit .ck-cowl-hl { fill: none; stroke: var(--rule-2, #2a5d8f); stroke-width: 4; stroke-linecap: round; }
+.scene-cockpit .ck-glareshield { fill: var(--ink, #04162a); }
+.scene-cockpit .ck-gs-hl { fill: none; stroke: var(--rule, #17456f); stroke-width: 4; }
+.scene-cockpit .ck-gs-slot { fill: none; stroke: var(--bg, #082747); stroke-width: 6; stroke-linecap: round; }
+.scene-cockpit .ck-panel { fill: var(--marine, #0b4f8a); stroke: var(--ink, #04162a); stroke-width: 4; }
+.scene-cockpit .ck-vent { fill: var(--ink, #04162a); stroke: var(--rule-2, #2a5d8f); stroke-width: 3; }
+
+/* instruments */
+.scene-cockpit .ck-bezel { fill: var(--ink, #04162a); stroke: var(--dim, #9db8d2); stroke-width: 3; }
+.scene-cockpit .ck-bezel-ring { fill: none; stroke: var(--rule-2, #2a5d8f); stroke-width: 2; }
+.scene-cockpit .ck-tk { stroke: var(--text, #ece9e2); stroke-width: 2.2; }
+.scene-cockpit .ck-tk-b { stroke-width: 3.4; }
+.scene-cockpit .ck-num { font: 600 10px var(--mono, ui-monospace, monospace); fill: var(--text, #ece9e2); }
+.scene-cockpit .ck-num-s { font: 600 7.5px var(--mono, ui-monospace, monospace); fill: var(--dim, #9db8d2); }
+.scene-cockpit .ck-arc-w, .scene-cockpit .ck-arc-g, .scene-cockpit .ck-arc-y { fill: none; stroke-linecap: butt; }
+.scene-cockpit .ck-arc-w { stroke: var(--text, #ece9e2); stroke-width: 3.5; }
+.scene-cockpit .ck-arc-g { stroke: var(--green, #3fe27a); stroke-width: 4.5; }
+.scene-cockpit .ck-arc-y { stroke: #ffd24a; stroke-width: 4.5; }
+.scene-cockpit .ck-redline { stroke: var(--red, #ff6b6b); stroke-width: 3.6; }
+.scene-cockpit .ck-hand { fill: var(--text, #ece9e2); }
+.scene-cockpit .ck-capdot { fill: var(--text, #ece9e2); stroke: var(--ink, #04162a); stroke-width: 1.5; }
+.scene-cockpit .ck-asi-hand { transform: rotate(calc((-140 + var(--ck-asi) * 1.75) * 1deg)); }
+.scene-cockpit .ck-rpm-hand { transform: rotate(calc((-130 + var(--ck-rpm) * 0.0743) * 1deg)); }
+.scene-cockpit .ck-vsi-hand { transform: rotate(calc((-90 + var(--ck-vsi) * 0.08) * 1deg)); }
+.scene-cockpit .ck-alt-long { transform: rotate(calc(var(--ck-alt) * 0.36deg)); }
+.scene-cockpit .ck-alt-short { transform: rotate(calc(var(--ck-alt) * 0.036deg)); }
+.scene-cockpit .ck-kolls { fill: var(--bg, #082747); stroke: var(--text, #ece9e2); stroke-width: 1.5; }
+.scene-cockpit .ck-ai-sky { fill: var(--tint, #8cc4f2); }
+.scene-cockpit .ck-ai-gnd { fill: #8a6a4a; }
+.scene-cockpit .ck-ai-hz { stroke: var(--text, #ece9e2); stroke-width: 2; }
+.scene-cockpit .ck-ai-lad { stroke: var(--text, #ece9e2); stroke-width: 1.6; }
+.scene-cockpit .ck-ai-bank { stroke: var(--text, #ece9e2); stroke-width: 2; }
+.scene-cockpit .ck-ai-roll { transform: rotate(calc((var(--ck-ai-erect) - var(--ck-ai-roll)) * 1deg)); }
+.scene-cockpit .ck-ai-pitch { transform: translate(0, calc(var(--ck-pitch) * 1.6px)); }
+.scene-cockpit .ck-ai-sym { fill: none; stroke: var(--text, #ece9e2); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.scene-cockpit .ck-ai-dot { fill: var(--text, #ece9e2); }
+.scene-cockpit .ck-plane { fill: var(--text, #ece9e2); stroke: var(--text, #ece9e2); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.scene-cockpit .ck-dg-card { transform: rotate(calc(var(--ck-hdg) * -1deg)); }
+.scene-cockpit .ck-bug { fill: var(--amber, #ffb000); }
+.scene-cockpit .ck-lubber { fill: var(--text, #ece9e2); }
+.scene-cockpit .ck-inst-dg .ck-plane { fill: none; }
+.scene-cockpit .ck-tc-plane { transform: rotate(calc(var(--ck-tc) * 1deg)); }
+.scene-cockpit .ck-tc-tube { fill: none; stroke: var(--text, #ece9e2); stroke-width: 2.6; }
+.scene-cockpit .ck-tc-tickl { fill: none; stroke: var(--dim, #9db8d2); stroke-width: 1.6; }
+.scene-cockpit .ck-tc-ball { fill: var(--text, #ece9e2); }
+.scene-cockpit .ck-small .ck-tk { stroke-width: 1.8; }
+.scene-cockpit .ck-sg-hand path { fill: var(--text, #ece9e2); }
+
+.scene-cockpit .ck-radio { fill: var(--ink, #04162a); stroke: var(--rule-2, #2a5d8f); stroke-width: 3; }
+.scene-cockpit .ck-disp { fill: var(--bg, #082747); stroke: var(--rule, #17456f); stroke-width: 2; }
+.scene-cockpit .ck-knob { fill: var(--flap, #0c335c); stroke: var(--dim, #9db8d2); stroke-width: 2; }
+.scene-cockpit .ck-btnrow { stroke: var(--rule-2, #2a5d8f); stroke-width: 6; stroke-linecap: butt; }
+.scene-cockpit .ck-seg { font: 600 18px var(--mono, ui-monospace, monospace); fill: var(--tint, #8cc4f2); letter-spacing: 1px; }
+.scene-cockpit .ck-seg-dim { fill: var(--dim, #9db8d2); }
+.scene-cockpit .ck-seg-xp { fill: var(--text, #ece9e2); font-size: 20px; letter-spacing: 3px; }
+
+.scene-cockpit .ck-sw { fill: var(--ink, #04162a); stroke: var(--rule-2, #2a5d8f); stroke-width: 2; }
+.scene-cockpit .ck-sw-t { fill: var(--text, #ece9e2); }
+.scene-cockpit .ck-keyring { fill: var(--ink, #04162a); stroke: var(--dim, #9db8d2); stroke-width: 3; }
+.scene-cockpit .ck-keyhole { fill: var(--flap, #0c335c); }
+.scene-cockpit .ck-keyblade { fill: var(--dim, #9db8d2); stroke: var(--ink, #04162a); stroke-width: 2; }
+.scene-cockpit .ck-knobbody { fill: var(--ink, #04162a); }
+.scene-cockpit .ck-knobtop { fill: var(--ink, #04162a); stroke: var(--rule-2, #2a5d8f); stroke-width: 2.5; }
+.scene-cockpit .ck-knobtop-b { fill: var(--blue, #6cb4ff); stroke: var(--ink, #04162a); }
+.scene-cockpit .ck-stem { stroke: var(--ink, #04162a); stroke-width: 6; }
+.scene-cockpit .ck-quad-plate { fill: var(--flap, #0c335c); stroke: var(--ink, #04162a); stroke-width: 4; }
+.scene-cockpit .ck-slot { fill: var(--ink, #04162a); }
+.scene-cockpit .ck-quad-ln { stroke: var(--dim, #9db8d2); stroke-width: 2; }
+.scene-cockpit .ck-lv-bar, .scene-cockpit .ck-lv-knob { stroke-width: 3; stroke-linejoin: round; }
+.scene-cockpit .ck-lv-blk { fill: var(--ink, #04162a); stroke: var(--text, #ece9e2); }
+.scene-cockpit .ck-lv-red { fill: var(--red, #ff6b6b); stroke: var(--ink, #04162a); }
+.scene-cockpit .ck-thr-lever { transform: translate(0, calc(var(--ck-thr) * -60px)); }
+.scene-cockpit .ck-cb-plate { fill: var(--flap, #0c335c); stroke: var(--ink, #04162a); stroke-width: 3; }
+.scene-cockpit .ck-cb { fill: var(--ink, #04162a); stroke: var(--text, #ece9e2); stroke-width: 2; }
+
+.scene-cockpit .ck-yoke { transform: rotate(calc(var(--ck-yoke) * 1deg)); }
+.scene-cockpit .ck-yk-o { fill: none; stroke: var(--ink, #04162a); stroke-width: 22; stroke-linecap: round; stroke-linejoin: round; }
+.scene-cockpit .ck-yk-i { fill: none; stroke: var(--rule-2, #2a5d8f); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.scene-cockpit .ck-grip { fill: none; stroke: var(--ink, #04162a); stroke-width: 30; stroke-linecap: round; }
+.scene-cockpit .ck-ptt { fill: var(--dim, #9db8d2); }
+.scene-cockpit .ck-hub { fill: var(--ink, #04162a); stroke: var(--rule-2, #2a5d8f); stroke-width: 3; }
+.scene-cockpit .ck-hub-in { fill: var(--flap, #0c335c); }
+
+/* ── ambient: exactly ONE cosmetic animation (the propeller-disc shimmer, opacity only, own layer) ── */
+@keyframes ck-shimmer { from { opacity: .07; } to { opacity: .10; } }
+
+/* ── controls (HTML, over the art). Sized and placed in PERCENT of the box (the grips are children of .scene, which fills it) with
+   px minimums, so nothing depends on container-query units; every target is at least 44 CSS px and stays inside the box ── */
+.scene-cockpit .ck-yoke-grip, .scene-cockpit .ck-throttle-grip {
+  position: absolute; margin: 0; padding: 0; border: 0; background: none; appearance: none; -webkit-appearance: none;
+  -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
+}
+/* yoke: a div slider spanning BOTH drawn handles (x 227..443 of 1200 = the 30-unit grips at 242 and 428) down to the box bottom;
+   at least 44 px tall and wide. Right edge 36.9% of the box; the throttle starts at 47% or more, so they never overlap. */
+.scene-cockpit .ck-yoke-grip {
+  left: calc(227 * 100% / 1200); width: 18%; min-width: 44px;
+  bottom: 0; height: 14.6%; min-height: 44px;
+  touch-action: pan-y; cursor: grab;
+}
+.scene-cockpit .ck-yoke-grip:active { cursor: grabbing; }
+.scene-cockpit .ck-throttle-grip {
+  left: calc(620 * 100% / 1200); top: min(calc((850 - 60 * var(--ck-thr)) * 100% / 900), calc(100% - 22px));
+  width: 6.7%; height: 8.93%; min-width: 44px; min-height: 44px;
+  transform: translate(-50%, -50%); cursor: pointer;
+}
+.scene-cockpit .ck-yoke-grip:focus-visible, .scene-cockpit .ck-throttle-grip:focus-visible { outline: 2px solid var(--amber, #ffb000); outline-offset: -3px; }
+.scene-cockpit .ck-throttle-grip[hidden] { display: none; }
+html:not(.pov-ready) .scene-cockpit .ck-yoke-grip, html:not(.pov-ready) .scene-cockpit .ck-throttle-grip,
+.act[data-pov-failed] .scene-cockpit .ck-yoke-grip, .act[data-pov-failed] .scene-cockpit .ck-throttle-grip,
+.act[data-pov-off] .scene-cockpit .ck-yoke-grip, .act[data-pov-off] .scene-cockpit .ck-throttle-grip { display: none; }
+
+/* ── small boxes: strokes that would fall under about 1 CSS px are thickened (the six-pack is a drawing, but should still read).
+   k multiplies the fine strokes, k2 the medium ones. Container query where supported, viewport media query where not. ── */
+@supports (container-type: inline-size) { @container (max-width: 420px) { .scene-cockpit { --ck-k: 2.2; --ck-k2: 1.5; } } }
+@supports not (container-type: inline-size) { @media (max-width: 480px) { .scene-cockpit { --ck-k: 2.2; --ck-k2: 1.5; } } }
+.scene-cockpit .ck-bezel-ring { stroke-width: calc(2px * var(--ck-k)); }
+.scene-cockpit .ck-tk { stroke-width: calc(2.2px * var(--ck-k)); }
+.scene-cockpit .ck-tk-b { stroke-width: calc(3.4px * var(--ck-k)); }
+.scene-cockpit .ck-small .ck-tk { stroke-width: calc(1.8px * var(--ck-k)); }
+.scene-cockpit .ck-arc-w { stroke-width: calc(3.5px * var(--ck-k2)); }
+.scene-cockpit .ck-arc-g, .scene-cockpit .ck-arc-y { stroke-width: calc(4.5px * var(--ck-k2)); }
+.scene-cockpit .ck-redline { stroke-width: calc(3.6px * var(--ck-k2)); }
+.scene-cockpit .ck-ai-hz, .scene-cockpit .ck-ai-bank { stroke-width: calc(2px * var(--ck-k)); }
+.scene-cockpit .ck-ai-lad { stroke-width: calc(1.6px * var(--ck-k)); }
+.scene-cockpit .ck-ai-sym { stroke-width: calc(3.4px * var(--ck-k2)); }
+.scene-cockpit .ck-plane { stroke-width: calc(2.4px * var(--ck-k2)); }
+.scene-cockpit .ck-tc-tube { stroke-width: calc(2.6px * var(--ck-k)); }
+.scene-cockpit .ck-tc-tickl { stroke-width: calc(1.6px * var(--ck-k)); }
+.scene-cockpit .ck-yk-i { stroke-width: calc(3.5px * var(--ck-k)); }
+.scene-cockpit .ck-kolls { stroke-width: calc(1.5px * var(--ck-k)); }
+.scene-cockpit .ck-capdot { stroke-width: calc(1.5px * var(--ck-k)); }
+
+@media (forced-colors: active) {
+  .scene-cockpit .ck-yoke-grip:focus-visible, .scene-cockpit .ck-throttle-grip:focus-visible { outline-color: Highlight; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-cockpit .ck-prop-disc { animation: none; }
+}
+@media print {
+  .scene-cockpit .ck-yoke-grip, .scene-cockpit .ck-throttle-grip { display: none; }
+}

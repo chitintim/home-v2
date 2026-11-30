@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" shape-rendering="crispEdges">
+  <!-- Departures board favicon: one split-flap tile, amber T. No webfont, just a path. Claude drew this bit. -->
+  <rect width="64" height="64" fill="#082747"/>
+  <rect x="8.5" y="8.5" width="47" height="47" fill="#0c335c" stroke="#2a5d8f" stroke-width="1"/>
+  <path d="M17 15h30v9H37v25H27V24H17z" fill="#ffb000"/>
+  <rect x="9" y="32" width="46" height="1" fill="#082747"/>
+</svg>

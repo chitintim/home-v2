@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en-GB" class="no-pov">
+<head>
+  <meta charset="utf-8">
+  <script>
+    /* v2 scenes: optimistic switch on; journey.js sets html.pov-ready. No ready within 3 s of DOMContentLoaded: back to the plain board. */
+    (function () {
+      var h = document.documentElement;
+      try {
+        h.className = h.className.replace('no-pov', 'pov-on');
+        document.addEventListener('DOMContentLoaded', function () {
+          setTimeout(function () {
+            if (!h.classList.contains('pov-ready')) { h.classList.remove('pov-on'); h.classList.add('no-pov'); }
+          }, 3000);
+        });
+      } catch (e) { /* stays no-pov */ }
+    })();
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tim Lam — Departures</title>
+  <meta name="description" content="Tim's live departures board. Hong Kong → London. Makes slides for a living (kill me), skis whenever possible, flies real planes badly. Live ski-trip count, live coffee count. Claude did 90%.">
+  <meta name="theme-color" content="#082747" id="themeColor">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://chitintim.github.io/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Tim Lam — Departures">
+  <meta property="og:title" content="Tim Lam — Departures">
+  <meta property="og:description" content="Tim's live departures board. Hong Kong → London. Makes slides for a living (kill me), skis whenever possible, flies real planes badly. Live ski-trip count, live coffee count. Claude did 90%.">
+  <meta property="og:url" content="https://chitintim.github.io/">
+  <meta property="og:image" content="https://chitintim.github.io/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A marine-blue departures board. DEP · NEXT SKI TRIP · NOT YET BOOKED, in amber.">
+  <meta property="og:locale" content="en_GB">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Tim Lam — Departures">
+  <meta name="twitter:description" content="Tim's live departures board. Hong Kong → London. Makes slides for a living (kill me), skis whenever possible, flies real planes badly. Claude did 90%.">
+  <meta name="twitter:image" content="https://chitintim.github.io/og.png">
+
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="site.webmanifest">
+
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="journey.css">
+  <link rel="stylesheet" href="pov/cockpit.css">
+  <link rel="stylesheet" href="pov/goggles.css">
+  <link rel="stylesheet" href="pov/golf.css">
+  <link rel="preload" as="image" href="assets/plates/cockpit-1-airfield.webp" type="image/webp" fetchpriority="high">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Non-blocking: first paint never waits on a third-party stylesheet. The fallback stacks hold the layout. -->
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>#run, #gates, #facts, #schedule, .tan, .snow { display: none; } .tick span { animation: none; }</style>
+  </noscript>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the board</a>
+  <div class="edge" aria-hidden="true"></div>
+  <div class="container">
+
+    <header>
+      <div class="mast" id="mast">
+        <button class="tile" id="avatar" type="button" aria-label="Tim's avatar. Click it. Go on.">🤷‍♂️</button>
+        <div>
+          <h1 class="name">Tim Lam</h1>
+          <p class="sub" id="sub">Departures · HKG → LDN · all gear, no idea</p>
+        </div>
+        <div class="clocks">
+          <div class="clk"><b id="ldn">--:--:--</b><span class="k"><i></i>LDN · London</span></div>
+          <div class="clk"><b id="hkg">--:--:--</b><span class="k">HKG · Hong Kong</span></div>
+        </div>
+      </div>
+      <div class="tick" aria-hidden="true"><span id="tick">Jack of all trades, master of absolutely none   ···   Powered by caffeine and imposter syndrome   ···   Ex-Rolls-Royce (jets, not the cars). Now a slide monkey.   ···   Skiing: it's an addiction and that's fine   ···   Googles everything, remembers nothing   ···   </span></div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section class="board" aria-labelledby="depK">
+        <div class="act act-pin" data-act="cockpit" data-mode="pin">
+          <div class="stage">
+            <div class="stage-copy">
+            <div class="dep">
+              <div class="dep-n">
+                <span class="k" id="depK">DEP · Next ski trip</span>
+                <button class="big" id="big" type="button" aria-labelledby="srSum" title="Click to change units">???.??????<em>days</em></button>
+                <p class="sr" id="srSum">The board needs JavaScript to count. Nothing is booked, which is the honest answer anyway.</p>
+              </div>
+              <div class="dep-st">
+                <div class="st cell" id="depSt">NO JS</div>
+                <div class="rm" id="depRm">Scripts are off, so the board is a poster. The links still work.</div>
+              </div>
+            </div>
+            </div>
+            <figure class="pov" data-pov="cockpit" aria-label="View from the left seat of a Piper PA-28: instrument panel, cowling, and whatever is in front of it.">
+              <div class="pov-box" style="--ar:1200/900">
+                <!-- POV:cockpit:START -->
+                <div class="scene scene-cockpit" id="pov-cockpit">
+                  <!-- Every moving SVG part is a <g> drawn around its local origin (0,0) inside a parent <g transform="translate(cx cy)">; CSS only rotates/translates it about that origin.
+                       Windscreen aperture, ONE source of truth (viewBox 1200x900): corners BL(96,495) TL(240,63) TR(960,63) BR(1104,495).
+                       CSS clip = --ck-ap in pov/cockpit.css: 8% 55%, 20% 7%, 80% 7%, 92% 55%. The SVG frame path (.ck-frame / interior hole) is the same four
+                       points with the top corners rounded by 24 units. Plate wrapper = x -100..1300, y -136.75..650.75 of the same box. -->
+                  <div class="ck-plates" aria-hidden="true">
+                    <div class="ck-wrap">
+                      <img class="ck-plate" data-plate="airfield" src="assets/plates/cockpit-1-airfield.webp" width="2000" height="1125" alt="" loading="eager" fetchpriority="high" decoding="async">
+                      <img class="ck-plate" data-plate="climb" src="assets/plates/cockpit-2-climb.webp" width="2000" height="1125" alt="" loading="eager" fetchpriority="low" decoding="async">
+                      <img class="ck-plate" data-plate="alps" src="assets/plates/cockpit-3-alps.webp" width="2000" height="1125" alt="" loading="eager" fetchpriority="low" decoding="async">
+                      <svg class="ck-world" viewBox="-100 -136.75 1400 787.5" preserveAspectRatio="none" aria-hidden="true" focusable="false"><g class="ck-runway"><polygon class="ck-rw-surface" points="207.5,587.0 615.0,261.0 626.6,261.0 1164.5,587.0"/><polygon class="ck-rw-edge" points="615.1,261.0 615.4,261.0 237.2,587.0 217.4,587.0"/><polygon class="ck-rw-edge" points="626.2,261.0 626.5,261.0 1154.6,587.0 1134.8,587.0"/><g class="ck-keys"><polygon class="ck-pk" points="620,257 620,257 620,257 620,257"/><polygon class="ck-pk" points="620,257 620,257 620,257 620,257"/><polygon class="ck-pk" points="620,257 620,257 620,257 620,257"/><polygon class="ck-pk" points="620,257 620,257 620,257 620,257"/><polygon class="ck-pk" points="620,257 620,257 620,257 620,257"/><polygon class="ck-pk" points="620,257 620,257 620,257 620,257"/><polygon class="ck-pk" points="620,257 620,257 620,257 620,257"/><polygon class="ck-pk" points="620,257 620,257 620,257 620,257"/></g><g class="ck-dashes"><polygon class="ck-dash" points="620,257 620,257 620,257 620,257"/><polygon class="ck-dash" points="620,257 620,257 620,257 620,257"/><polygon class="ck-dash" points="620,257 620,257 620,257 620,257"/><polygon class="ck-dash" points="620,257 620,257 620,257 620,257"/><polygon class="ck-dash" points="620,257 620,257 620,257 620,257"/><polygon class="ck-dash" points="620,257 620,257 620,257 620,257"/><polygon class="ck-dash" points="620,257 620,257 620,257 620,257"/><polygon class="ck-dash" points="620,257 620,257 620,257 620,257"/><polygon class="ck-dash" points="620,257 620,257 620,257 620,257"/><polygon class="ck-dash" points="620,257 620,257 620,257 620,257"/><polygon class="ck-dash" points="620,257 620,257 620,257 620,257"/><polygon class="ck-dash" points="620,257 620,257 620,257 620,257"/><polygon class="ck-dash" points="620,257 620,257 620,257 620,257"/><polygon class="ck-dash" points="620,257 620,257 620,257 620,257"/><polygon class="ck-dash" points="620,257 620,257 620,257 620,257"/><polygon class="ck-dash" points="620,257 620,257 620,257 620,257"/></g></g><g class="ck-clouds"><g class="ck-cloud ck-cloud-a"><path transform="translate(380 290)" d="M-120 20 Q-134 -18 -84 -24 Q-74 -72 -22 -56 Q30 -88 72 -42 Q132 -48 126 10 Q134 32 90 32 H-98 Q-124 34 -120 20 Z"/></g><g class="ck-cloud ck-cloud-b"><path transform="translate(880 250) scale(1.2 1)" d="M-120 20 Q-134 -18 -84 -24 Q-74 -72 -22 -56 Q30 -88 72 -42 Q132 -48 126 10 Q134 32 90 32 H-98 Q-124 34 -120 20 Z"/></g><g class="ck-cloud ck-cloud-c"><path transform="translate(650 400) scale(1.5 1.1)" d="M-120 20 Q-134 -18 -84 -24 Q-74 -72 -22 -56 Q30 -88 72 -42 Q132 -48 126 10 Q134 32 90 32 H-98 Q-124 34 -120 20 Z"/></g></g><rect class="ck-veil" x="-100" y="-136.75" width="1400" height="787.5"/><g class="ck-veil-art"><g class="ck-veil-a"><path class="ck-vl-t" transform="translate(330 190) scale(2.2 1.6)" d="M-120 20 Q-134 -18 -84 -24 Q-74 -72 -22 -56 Q30 -88 72 -42 Q132 -48 126 10 Q134 32 90 32 H-98 Q-124 34 -120 20 Z"/><path class="ck-vl-t" transform="translate(900 170) scale(1.8 1.3)" d="M-120 20 Q-134 -18 -84 -24 Q-74 -72 -22 -56 Q30 -88 72 -42 Q132 -48 126 10 Q134 32 90 32 H-98 Q-124 34 -120 20 Z"/><path class="ck-vc ck-vc-d" d="M-200 150 C100 110 420 190 700 140 S1100 120 1400 160"/><path class="ck-vc ck-vc-t" d="M-200 360 C150 330 450 400 760 350 S1100 340 1400 380"/></g><g class="ck-veil-b"><path class="ck-vl-g" transform="translate(760 330) scale(2.6 1.7)" d="M-120 20 Q-134 -18 -84 -24 Q-74 -72 -22 -56 Q30 -88 72 -42 Q132 -48 126 10 Q134 32 90 32 H-98 Q-124 34 -120 20 Z"/><path class="ck-vl-g" transform="translate(450 420) scale(2.4 1.1)" d="M-120 20 Q-134 -18 -84 -24 Q-74 -72 -22 -56 Q30 -88 72 -42 Q132 -48 126 10 Q134 32 90 32 H-98 Q-124 34 -120 20 Z"/><path class="ck-vc ck-vc-t" d="M-200 260 C50 230 400 300 650 255 S1050 240 1400 280"/><path class="ck-vc ck-vc-d" d="M-200 450 C100 430 500 480 800 440 S1150 430 1400 460"/></g></g></svg>
+                    </div>
+                  </div>
+                  <!-- Propeller disc: its own layer between the plates and the art, so its opacity shimmer is compositor-only. Ellipse = cx 650 cy 452 rx 270 ry 105 of the 1200x900 box;
+                       the cowl in .ck-art paints over its lower part, the windscreen hole lets the upper arc show. -->
+                  <div class="ck-prop" aria-hidden="true"><div class="ck-prop-disc"></div></div>
+                  <svg class="ck-art" viewBox="0 0 1200 900" aria-hidden="true" focusable="false">
+                <g class="ck-sidewin">
+                <path class="ck-wsky" d="M0 70 L190 70 L60 470 L0 470 Z"/><path class="ck-wsky" d="M1200 70 L1010 70 L1140 470 L1200 470 Z"/>
+                <path class="ck-wing" d="M0 440 Q36 432 82 452 L82 490 L0 490 Z"/>
+                <path class="ck-wing" d="M1200 452 Q1170 446 1120 462 L1120 490 L1200 490 Z"/>
+                </g>
+                <path class="ck-interior" fill-rule="evenodd" d="M0 0H1200V900H0Z M96 495 L232.4 85.8 Q240 63 264 63 L936 63 Q960 63 967.6 85.8 L1104 495 Z M0 70 L190 70 L60 470 L0 470 Z M1200 70 L1010 70 L1140 470 L1200 470 Z"/>
+                <path class="ck-stormwin" d="M6 330 L93 330 L63 424 L6 424 Z"/><path class="ck-storm-in" d="M14 338 L84 338 L59 416 L14 416 Z"/><circle class="ck-latch ck-storm-latch" cx="71" cy="377" r="5"/><path class="ck-pillar" d="M211 75 L80 482"/><path class="ck-pillar" d="M989 75 L1120 482"/>
+                <path class="ck-frame" d="M96 495 L232.4 85.8 Q240 63 264 63 L936 63 Q960 63 967.6 85.8 L1104 495 Z"/>
+                <path class="ck-winframe" d="M0 70 H190 L60 470 H0"/><path class="ck-winframe" d="M1200 70 H1010 L1140 470 H1200"/><path class="ck-sill" d="M0 470 H60 L55 490 H0 Z"/><path class="ck-sill" d="M1200 470 H1140 L1145 490 H1200 Z"/>
+                <rect class="ck-header" x="0" y="0" width="1200" height="58"/><line class="ck-header-edge" x1="0" y1="58" x2="1200" y2="58"/>
+                <rect class="ck-visor" x="270" y="0" width="190" height="46" rx="5"/><rect class="ck-visor" x="740" y="0" width="190" height="46" rx="5"/>
+                <line class="ck-visor-ln" x1="282" y1="38" x2="448" y2="38"/><line class="ck-visor-ln" x1="752" y1="38" x2="918" y2="38"/>
+                <g class="ck-compass"><line class="ck-bracket" x1="600" y1="56" x2="600" y2="84"/><circle class="ck-compass-body" cx="600" cy="104" r="24"/><circle class="ck-compass-card" cx="600" cy="104" r="18"/><path class="ck-compass-mark" d="M600 88 L600 98 M600 110 L600 120 M584 104 H594 M606 104 H616"/><path class="ck-compass-n" d="M596 106 L600 92 L604 106 Z"/></g>
+                <g class="ck-blades" transform="translate(650 452) rotate(-28)"><path d="M-16 -9 L-236 -15 L-250 0 L-236 11 L-16 9 Z"/><path d="M16 -9 L236 -15 L250 0 L236 11 L16 9 Z"/><circle r="22"/></g>
+                <path class="ck-cowl" d="M290 500 C400 440 540 412 650 412 C770 412 880 445 970 500 Z"/>
+                <path class="ck-cowl-hl" d="M318 470 C420 432 548 415 650 415 C760 415 862 440 944 478"/>
+                <path class="ck-glareshield" d="M60 504 Q600 436 1140 504 L1140 556 L60 556 Z"/>
+                <path class="ck-gs-hl" d="M60 504 Q600 436 1140 504"/><path class="ck-gs-slot" d="M230 526 Q600 500 970 526"/>
+                <path class="ck-panel" d="M60 548 H1140 V900 H60 Z"/>
+                <circle class="ck-vent" cx="100" cy="572" r="13"/><circle class="ck-vent" cx="1100" cy="572" r="13"/>
+                <g class="ck-inst ck-inst-asi" transform="translate(215 612)"><circle class="ck-bezel" r="47"/><circle class="ck-bezel-ring" r="43.5"/><path class="ck-arc-w" d="M-28.5 -14.5 A32 32 0 0 1 20.7 -24.4"/><path class="ck-arc-g" d="M-31.5 -21.2 A38 38 0 0 1 30.8 -22.2"/><path class="ck-arc-y" d="M30.8 -22.2 A38 38 0 0 1 37 8.7"/><line class="ck-redline" x1="29.2" y1="6.9" x2="40.9" y2="9.6"/><line class="ck-tk" x1="-31.9" y1="-11.6" x2="-39.5" y2="-14.4"/><line class="ck-tk" x1="-29.4" y1="-22.5" x2="-33.3" y2="-25.6"/><line class="ck-tk" x1="-19.5" y1="-27.9" x2="-24.1" y2="-34.4"/><line class="ck-tk" x1="-11.1" y1="-35.3" x2="-12.6" y2="-40.1"/><line class="ck-tk" x1="0" y1="-34" x2="0" y2="-42"/><line class="ck-tk" x1="11.1" y1="-35.3" x2="12.6" y2="-40.1"/><line class="ck-tk" x1="19.5" y1="-27.9" x2="24.1" y2="-34.4"/><line class="ck-tk" x1="29.4" y1="-22.5" x2="33.3" y2="-25.6"/><line class="ck-tk" x1="31.9" y1="-11.6" x2="39.5" y2="-14.4"/><line class="ck-tk" x1="37" y1="-1.6" x2="42" y2="-1.8"/><line class="ck-tk" x1="32.8" y1="8.8" x2="40.6" y2="10.9"/><line class="ck-tk" x1="31.2" y1="19.9" x2="35.4" y2="22.6"/><line class="ck-tk" x1="21.9" y1="26" x2="27" y2="32.2"/><text class="ck-num" x="-14.3" y="-17" text-anchor="middle">6</text><text class="ck-num" x="14.3" y="-17" text-anchor="middle">10</text><text class="ck-num" x="24.1" y="10" text-anchor="middle">14</text><g class="ck-hand ck-asi-hand"><path d="M-2.4 9 L-1.4 -33 L0 -38 L1.4 -33 L2.4 9 Z"/></g><circle class="ck-capdot" r="4"/></g><g class="ck-inst ck-inst-ai" transform="translate(335 612)"><circle class="ck-bezel" r="47"/><circle class="ck-bezel-ring" r="43.5"/><clipPath id="ck-clip-ai"><circle r="41"/></clipPath><g clip-path="url(#ck-clip-ai)"><g class="ck-ai-roll"><g class="ck-ai-pitch"><rect class="ck-ai-sky" x="-140" y="-260" width="280" height="260"/><rect class="ck-ai-gnd" x="-140" y="0" width="280" height="260"/><line class="ck-ai-hz" x1="-140" y1="0" x2="140" y2="0"/><line class="ck-ai-lad" x1="-6" y1="-8" x2="6" y2="-8"/><line class="ck-ai-lad" x1="-6" y1="8" x2="6" y2="8"/><line class="ck-ai-lad" x1="-10" y1="-16" x2="10" y2="-16"/><line class="ck-ai-lad" x1="-10" y1="16" x2="10" y2="16"/><line class="ck-ai-lad" x1="-6" y1="-24" x2="6" y2="-24"/><line class="ck-ai-lad" x1="-6" y1="24" x2="6" y2="24"/></g><line class="ck-ai-bank" x1="-31.2" y1="-18" x2="-35.5" y2="-20.5"/><line class="ck-ai-bank" x1="-26.9" y1="-26.9" x2="-29" y2="-29"/><line class="ck-ai-bank" x1="-18" y1="-31.2" x2="-20.5" y2="-35.5"/><line class="ck-ai-bank" x1="-13" y1="-35.7" x2="-14" y2="-38.5"/><line class="ck-ai-bank" x1="-6.6" y1="-37.4" x2="-7.1" y2="-40.4"/><line class="ck-ai-bank" x1="0" y1="-36" x2="0" y2="-41"/><line class="ck-ai-bank" x1="6.6" y1="-37.4" x2="7.1" y2="-40.4"/><line class="ck-ai-bank" x1="13" y1="-35.7" x2="14" y2="-38.5"/><line class="ck-ai-bank" x1="18" y1="-31.2" x2="20.5" y2="-35.5"/><line class="ck-ai-bank" x1="26.9" y1="-26.9" x2="29" y2="-29"/><line class="ck-ai-bank" x1="31.2" y1="-18" x2="35.5" y2="-20.5"/></g></g><path class="ck-ai-sym" d="M-30 0 H-12 V6 M30 0 H12 V6"/><circle class="ck-ai-dot" r="2.6"/></g><g class="ck-inst ck-inst-alt" transform="translate(455 612)"><circle class="ck-bezel" r="47"/><circle class="ck-bezel-ring" r="43.5"/><line class="ck-tk" x1="0" y1="-33" x2="0" y2="-41"/><line class="ck-tk" x1="4.4" y1="-34.7" x2="4.9" y2="-38.7"/><line class="ck-tk" x1="8.7" y1="-33.9" x2="9.7" y2="-37.8"/><line class="ck-tk" x1="12.9" y1="-32.5" x2="14.4" y2="-36.3"/><line class="ck-tk" x1="16.9" y1="-30.7" x2="18.8" y2="-34.2"/><line class="ck-tk" x1="19.4" y1="-26.7" x2="24.1" y2="-33.2"/><line class="ck-tk" x1="24" y1="-25.5" x2="26.7" y2="-28.4"/><line class="ck-tk" x1="27" y1="-22.3" x2="30.1" y2="-24.9"/><line class="ck-tk" x1="29.6" y1="-18.8" x2="32.9" y2="-20.9"/><line class="ck-tk" x1="31.7" y1="-14.9" x2="35.3" y2="-16.6"/><line class="ck-tk" x1="31.4" y1="-10.2" x2="39" y2="-12.7"/><line class="ck-tk" x1="34.4" y1="-6.6" x2="38.3" y2="-7.3"/><line class="ck-tk" x1="34.9" y1="-2.2" x2="38.9" y2="-2.4"/><line class="ck-tk" x1="34.9" y1="2.2" x2="38.9" y2="2.4"/><line class="ck-tk" x1="34.4" y1="6.6" x2="38.3" y2="7.3"/><line class="ck-tk" x1="31.4" y1="10.2" x2="39" y2="12.7"/><line class="ck-tk" x1="31.7" y1="14.9" x2="35.3" y2="16.6"/><line class="ck-tk" x1="29.6" y1="18.8" x2="32.9" y2="20.9"/><line class="ck-tk" x1="27" y1="22.3" x2="30.1" y2="24.9"/><line class="ck-tk" x1="24" y1="25.5" x2="26.7" y2="28.4"/><line class="ck-tk" x1="19.4" y1="26.7" x2="24.1" y2="33.2"/><line class="ck-tk" x1="16.9" y1="30.7" x2="18.8" y2="34.2"/><line class="ck-tk" x1="12.9" y1="32.5" x2="14.4" y2="36.3"/><line class="ck-tk" x1="8.7" y1="33.9" x2="9.7" y2="37.8"/><line class="ck-tk" x1="4.4" y1="34.7" x2="4.9" y2="38.7"/><line class="ck-tk" x1="0" y1="33" x2="0" y2="41"/><line class="ck-tk" x1="-4.4" y1="34.7" x2="-4.9" y2="38.7"/><line class="ck-tk" x1="-8.7" y1="33.9" x2="-9.7" y2="37.8"/><line class="ck-tk" x1="-12.9" y1="32.5" x2="-14.4" y2="36.3"/><line class="ck-tk" x1="-16.9" y1="30.7" x2="-18.8" y2="34.2"/><line class="ck-tk" x1="-19.4" y1="26.7" x2="-24.1" y2="33.2"/><line class="ck-tk" x1="-24" y1="25.5" x2="-26.7" y2="28.4"/><line class="ck-tk" x1="-27" y1="22.3" x2="-30.1" y2="24.9"/><line class="ck-tk" x1="-29.6" y1="18.8" x2="-32.9" y2="20.9"/><line class="ck-tk" x1="-31.7" y1="14.9" x2="-35.3" y2="16.6"/><line class="ck-tk" x1="-31.4" y1="10.2" x2="-39" y2="12.7"/><line class="ck-tk" x1="-34.4" y1="6.6" x2="-38.3" y2="7.3"/><line class="ck-tk" x1="-34.9" y1="2.2" x2="-38.9" y2="2.4"/><line class="ck-tk" x1="-34.9" y1="-2.2" x2="-38.9" y2="-2.4"/><line class="ck-tk" x1="-34.4" y1="-6.6" x2="-38.3" y2="-7.3"/><line class="ck-tk" x1="-31.4" y1="-10.2" x2="-39" y2="-12.7"/><line class="ck-tk" x1="-31.7" y1="-14.9" x2="-35.3" y2="-16.6"/><line class="ck-tk" x1="-29.6" y1="-18.8" x2="-32.9" y2="-20.9"/><line class="ck-tk" x1="-27" y1="-22.3" x2="-30.1" y2="-24.9"/><line class="ck-tk" x1="-24" y1="-25.5" x2="-26.7" y2="-28.4"/><line class="ck-tk" x1="-19.4" y1="-26.7" x2="-24.1" y2="-33.2"/><line class="ck-tk" x1="-16.9" y1="-30.7" x2="-18.8" y2="-34.2"/><line class="ck-tk" x1="-12.9" y1="-32.5" x2="-14.4" y2="-36.3"/><line class="ck-tk" x1="-8.7" y1="-33.9" x2="-9.7" y2="-37.8"/><line class="ck-tk" x1="-4.4" y1="-34.7" x2="-4.9" y2="-38.7"/><text class="ck-num" x="0" y="-22.4" text-anchor="middle">0</text><text class="ck-num" x="15.3" y="-17.4" text-anchor="middle">1</text><text class="ck-num" x="24.7" y="-4.4" text-anchor="middle">2</text><text class="ck-num" x="24.7" y="11.6" text-anchor="middle">3</text><text class="ck-num" x="15.3" y="24.6" text-anchor="middle">4</text><text class="ck-num" x="0" y="29.6" text-anchor="middle">5</text><text class="ck-num" x="-15.3" y="24.6" text-anchor="middle">6</text><text class="ck-num" x="-24.7" y="11.6" text-anchor="middle">7</text><text class="ck-num" x="-24.7" y="-4.4" text-anchor="middle">8</text><text class="ck-num" x="-15.3" y="-17.4" text-anchor="middle">9</text><rect class="ck-kolls" x="19" y="-5" width="16" height="10"/><g class="ck-hand ck-alt-short"><path d="M-3.5 6 L-3 -14 L0 -22 L3 -14 L3.5 6 Z"/></g><g class="ck-hand ck-alt-long"><path d="M-1.8 9 L-1 -30 L0 -39 L1 -30 L1.8 9 Z"/></g><circle class="ck-capdot" r="4"/></g><g class="ck-inst ck-inst-tc" transform="translate(215 718)"><circle class="ck-bezel" r="47"/><circle class="ck-bezel-ring" r="43.5"/><line class="ck-tk" x1="-34" y1="-0" x2="-41" y2="-0"/><line class="ck-tk" x1="34" y1="-0" x2="41" y2="-0"/><line class="ck-tk" x1="-33.3" y1="-10.8" x2="-39" y2="-12.7"/><line class="ck-tk" x1="33.3" y1="-10.8" x2="39" y2="-12.7"/><text class="ck-num-s" x="-27" y="-9" text-anchor="middle">L</text><text class="ck-num-s" x="27" y="-9" text-anchor="middle">R</text><path class="ck-tc-tube" d="M-22 19 Q0 30 22 19"/><circle class="ck-tc-ball" cx="0" cy="25.5" r="4.2"/><path class="ck-tc-tickl" d="M-5 19.5 V30 M5 19.5 V30"/><g class="ck-tc-plane"><path class="ck-plane" d="M-30 3 L-8 0 L-3 -9 L0 -13 L3 -9 L8 0 L30 3 L8 4 L0 8 L-8 4 Z"/></g></g><g class="ck-inst ck-inst-dg" transform="translate(335 718)"><circle class="ck-bezel" r="47"/><circle class="ck-bezel-ring" r="43.5"/><clipPath id="ck-clip-dg"><circle r="41"/></clipPath><g clip-path="url(#ck-clip-dg)"><g class="ck-dg-card"><line class="ck-tk" x1="0" y1="-33" x2="0" y2="-41"/><line class="ck-tk" x1="3.1" y1="-34.9" x2="3.4" y2="-38.9"/><line class="ck-tk" x1="5.7" y1="-32.5" x2="6.8" y2="-38.4"/><line class="ck-tk" x1="9.1" y1="-33.8" x2="10.1" y2="-37.7"/><line class="ck-tk" x1="11.3" y1="-31" x2="13.3" y2="-36.6"/><line class="ck-tk" x1="14.8" y1="-31.7" x2="16.5" y2="-35.3"/><line class="ck-tk" x1="16.5" y1="-28.6" x2="20.5" y2="-35.5"/><line class="ck-tk" x1="20.1" y1="-28.7" x2="22.4" y2="-31.9"/><line class="ck-tk" x1="21.2" y1="-25.3" x2="25.1" y2="-29.9"/><line class="ck-tk" x1="24.7" y1="-24.7" x2="27.6" y2="-27.6"/><line class="ck-tk" x1="25.3" y1="-21.2" x2="29.9" y2="-25.1"/><line class="ck-tk" x1="28.7" y1="-20.1" x2="31.9" y2="-22.4"/><line class="ck-tk" x1="28.6" y1="-16.5" x2="35.5" y2="-20.5"/><line class="ck-tk" x1="31.7" y1="-14.8" x2="35.3" y2="-16.5"/><line class="ck-tk" x1="31" y1="-11.3" x2="36.6" y2="-13.3"/><line class="ck-tk" x1="33.8" y1="-9.1" x2="37.7" y2="-10.1"/><line class="ck-tk" x1="32.5" y1="-5.7" x2="38.4" y2="-6.8"/><line class="ck-tk" x1="34.9" y1="-3.1" x2="38.9" y2="-3.4"/><line class="ck-tk" x1="33" y1="-0" x2="41" y2="-0"/><line class="ck-tk" x1="34.9" y1="3.1" x2="38.9" y2="3.4"/><line class="ck-tk" x1="32.5" y1="5.7" x2="38.4" y2="6.8"/><line class="ck-tk" x1="33.8" y1="9.1" x2="37.7" y2="10.1"/><line class="ck-tk" x1="31" y1="11.3" x2="36.6" y2="13.3"/><line class="ck-tk" x1="31.7" y1="14.8" x2="35.3" y2="16.5"/><line class="ck-tk" x1="28.6" y1="16.5" x2="35.5" y2="20.5"/><line class="ck-tk" x1="28.7" y1="20.1" x2="31.9" y2="22.4"/><line class="ck-tk" x1="25.3" y1="21.2" x2="29.9" y2="25.1"/><line class="ck-tk" x1="24.7" y1="24.7" x2="27.6" y2="27.6"/><line class="ck-tk" x1="21.2" y1="25.3" x2="25.1" y2="29.9"/><line class="ck-tk" x1="20.1" y1="28.7" x2="22.4" y2="31.9"/><line class="ck-tk" x1="16.5" y1="28.6" x2="20.5" y2="35.5"/><line class="ck-tk" x1="14.8" y1="31.7" x2="16.5" y2="35.3"/><line class="ck-tk" x1="11.3" y1="31" x2="13.3" y2="36.6"/><line class="ck-tk" x1="9.1" y1="33.8" x2="10.1" y2="37.7"/><line class="ck-tk" x1="5.7" y1="32.5" x2="6.8" y2="38.4"/><line class="ck-tk" x1="3.1" y1="34.9" x2="3.4" y2="38.9"/><line class="ck-tk" x1="0" y1="33" x2="0" y2="41"/><line class="ck-tk" x1="-3.1" y1="34.9" x2="-3.4" y2="38.9"/><line class="ck-tk" x1="-5.7" y1="32.5" x2="-6.8" y2="38.4"/><line class="ck-tk" x1="-9.1" y1="33.8" x2="-10.1" y2="37.7"/><line class="ck-tk" x1="-11.3" y1="31" x2="-13.3" y2="36.6"/><line class="ck-tk" x1="-14.8" y1="31.7" x2="-16.5" y2="35.3"/><line class="ck-tk" x1="-16.5" y1="28.6" x2="-20.5" y2="35.5"/><line class="ck-tk" x1="-20.1" y1="28.7" x2="-22.4" y2="31.9"/><line class="ck-tk" x1="-21.2" y1="25.3" x2="-25.1" y2="29.9"/><line class="ck-tk" x1="-24.7" y1="24.7" x2="-27.6" y2="27.6"/><line class="ck-tk" x1="-25.3" y1="21.2" x2="-29.9" y2="25.1"/><line class="ck-tk" x1="-28.7" y1="20.1" x2="-31.9" y2="22.4"/><line class="ck-tk" x1="-28.6" y1="16.5" x2="-35.5" y2="20.5"/><line class="ck-tk" x1="-31.7" y1="14.8" x2="-35.3" y2="16.5"/><line class="ck-tk" x1="-31" y1="11.3" x2="-36.6" y2="13.3"/><line class="ck-tk" x1="-33.8" y1="9.1" x2="-37.7" y2="10.1"/><line class="ck-tk" x1="-32.5" y1="5.7" x2="-38.4" y2="6.8"/><line class="ck-tk" x1="-34.9" y1="3.1" x2="-38.9" y2="3.4"/><line class="ck-tk" x1="-33" y1="0" x2="-41" y2="0"/><line class="ck-tk" x1="-34.9" y1="-3.1" x2="-38.9" y2="-3.4"/><line class="ck-tk" x1="-32.5" y1="-5.7" x2="-38.4" y2="-6.8"/><line class="ck-tk" x1="-33.8" y1="-9.1" x2="-37.7" y2="-10.1"/><line class="ck-tk" x1="-31" y1="-11.3" x2="-36.6" y2="-13.3"/><line class="ck-tk" x1="-31.7" y1="-14.8" x2="-35.3" y2="-16.5"/><line class="ck-tk" x1="-28.6" y1="-16.5" x2="-35.5" y2="-20.5"/><line class="ck-tk" x1="-28.7" y1="-20.1" x2="-31.9" y2="-22.4"/><line class="ck-tk" x1="-25.3" y1="-21.2" x2="-29.9" y2="-25.1"/><line class="ck-tk" x1="-24.7" y1="-24.7" x2="-27.6" y2="-27.6"/><line class="ck-tk" x1="-21.2" y1="-25.3" x2="-25.1" y2="-29.9"/><line class="ck-tk" x1="-20.1" y1="-28.7" x2="-22.4" y2="-31.9"/><line class="ck-tk" x1="-16.5" y1="-28.6" x2="-20.5" y2="-35.5"/><line class="ck-tk" x1="-14.8" y1="-31.7" x2="-16.5" y2="-35.3"/><line class="ck-tk" x1="-11.3" y1="-31" x2="-13.3" y2="-36.6"/><line class="ck-tk" x1="-9.1" y1="-33.8" x2="-10.1" y2="-37.7"/><line class="ck-tk" x1="-5.7" y1="-32.5" x2="-6.8" y2="-38.4"/><line class="ck-tk" x1="-3.1" y1="-34.9" x2="-3.4" y2="-38.9"/><text class="ck-num" x="0" y="0" text-anchor="middle" transform="translate(0 -26) rotate(0) translate(0 3.4)">N</text><text class="ck-num" x="0" y="0" text-anchor="middle" transform="translate(13 -22.5) rotate(30) translate(0 3.4)">3</text><text class="ck-num" x="0" y="0" text-anchor="middle" transform="translate(22.5 -13) rotate(60) translate(0 3.4)">6</text><text class="ck-num" x="0" y="0" text-anchor="middle" transform="translate(26 -0) rotate(90) translate(0 3.4)">E</text><text class="ck-num" x="0" y="0" text-anchor="middle" transform="translate(22.5 13) rotate(120) translate(0 3.4)">12</text><text class="ck-num" x="0" y="0" text-anchor="middle" transform="translate(13 22.5) rotate(150) translate(0 3.4)">15</text><text class="ck-num" x="0" y="0" text-anchor="middle" transform="translate(0 26) rotate(180) translate(0 3.4)">S</text><text class="ck-num" x="0" y="0" text-anchor="middle" transform="translate(-13 22.5) rotate(210) translate(0 3.4)">21</text><text class="ck-num" x="0" y="0" text-anchor="middle" transform="translate(-22.5 13) rotate(240) translate(0 3.4)">24</text><text class="ck-num" x="0" y="0" text-anchor="middle" transform="translate(-26 0) rotate(270) translate(0 3.4)">W</text><text class="ck-num" x="0" y="0" text-anchor="middle" transform="translate(-22.5 -13) rotate(300) translate(0 3.4)">30</text><text class="ck-num" x="0" y="0" text-anchor="middle" transform="translate(-13 -22.5) rotate(330) translate(0 3.4)">33</text><g transform="rotate(130)"><path class="ck-bug" d="M-7 -41.5 H7 V-36 H3 V-39 H-3 V-36 H-7 Z"/></g></g></g><path class="ck-lubber" d="M0 -43 L-4.5 -36.5 H4.5 Z"/><path class="ck-plane" d="M0 -12 V12 M-12 3 H12 M-5 12 H5"/></g><g class="ck-inst ck-inst-vsi" transform="translate(455 718)"><circle class="ck-bezel" r="47"/><circle class="ck-bezel-ring" r="43.5"/><line class="ck-tk" x1="31.9" y1="11.6" x2="39.5" y2="14.4"/><line class="ck-tk" x1="18.5" y1="32" x2="21" y2="36.4"/><line class="ck-tk" x1="-5.9" y1="33.5" x2="-7.3" y2="41.4"/><line class="ck-tk" x1="-28.3" y1="23.8" x2="-32.2" y2="27"/><line class="ck-tk" x1="-34" y1="-0" x2="-42" y2="-0"/><line class="ck-tk" x1="-28.3" y1="-23.8" x2="-32.2" y2="-27"/><line class="ck-tk" x1="-5.9" y1="-33.5" x2="-7.3" y2="-41.4"/><line class="ck-tk" x1="18.5" y1="-32" x2="21" y2="-36.4"/><line class="ck-tk" x1="31.9" y1="-11.6" x2="39.5" y2="-14.4"/><text class="ck-num-s" x="-4.5" y="-22.2" text-anchor="middle">1</text><text class="ck-num-s" x="24.4" y="-5.5" text-anchor="middle">2</text><text class="ck-num-s" x="-4.5" y="29" text-anchor="middle">1</text><text class="ck-num-s" x="24.4" y="12.3" text-anchor="middle">2</text><line class="ck-tk ck-tk-b" x1="-26" y1="-0" x2="-42" y2="-0"/><text class="ck-num-s" x="0" y="-14" text-anchor="middle">UP</text><text class="ck-num-s" x="0" y="22" text-anchor="middle">DN</text><g class="ck-hand ck-vsi-hand"><path d="M-2.4 9 L-1.4 -33 L0 -38 L1.4 -33 L2.4 9 Z"/></g><circle class="ck-capdot" r="4"/></g>
+                <g class="ck-stack"><rect class="ck-radio" x="530" y="565" width="120" height="62"/><rect class="ck-disp" x="538" y="573" width="76" height="24"/><circle class="ck-knob" cx="633" cy="585" r="8"/><circle class="ck-knob" cx="633" cy="609" r="6"/><path class="ck-btnrow" d="M540 609 h14 M560 609 h14 M580 609 h14"/><rect class="ck-radio" x="530" y="631" width="120" height="62"/><rect class="ck-disp" x="538" y="639" width="76" height="24"/><circle class="ck-knob" cx="633" cy="651" r="8"/><circle class="ck-knob" cx="633" cy="675" r="6"/><path class="ck-btnrow" d="M540 675 h14 M560 675 h14 M580 675 h14"/><rect class="ck-radio" x="530" y="697" width="120" height="62"/><rect class="ck-disp" x="538" y="705" width="76" height="24"/><circle class="ck-knob" cx="633" cy="717" r="8"/><circle class="ck-knob" cx="633" cy="741" r="6"/><path class="ck-btnrow" d="M540 741 h14 M560 741 h14 M580 741 h14"/><text class="ck-seg" x="542" y="591">118.700</text><text class="ck-seg ck-seg-dim" x="542" y="657">121.500</text><text class="ck-seg ck-seg-xp" x="542" y="724">7000</text><text class="ck-num-s" x="542" y="751" style="text-anchor:start">ALT</text></g>
+                <g class="ck-inst ck-inst-tach" transform="translate(745 612)"><circle class="ck-bezel" r="47"/><circle class="ck-bezel-ring" r="43.5"/><path class="ck-arc-g" d="M12.1 -36 A38 38 0 0 1 35.8 -12.6"/><line class="ck-redline" x1="28.3" y1="-10" x2="39.6" y2="-13.9"/><line class="ck-tk" x1="-26" y1="21.9" x2="-32.2" y2="27"/><line class="ck-tk" x1="-34.4" y1="13.5" x2="-39.1" y2="15.3"/><line class="ck-tk" x1="-34" y1="1.7" x2="-41.9" y2="2.1"/><line class="ck-tk" x1="-35.6" y1="-10" x2="-40.4" y2="-11.4"/><line class="ck-tk" x1="-28.1" y1="-19.2" x2="-34.7" y2="-23.7"/><line class="ck-tk" x1="-22.3" y1="-29.5" x2="-25.3" y2="-33.5"/><line class="ck-tk" x1="-10.8" y1="-32.2" x2="-13.4" y2="-39.8"/><line class="ck-tk" x1="0" y1="-37" x2="0" y2="-42"/><line class="ck-tk" x1="10.8" y1="-32.2" x2="13.4" y2="-39.8"/><line class="ck-tk" x1="22.4" y1="-29.5" x2="25.4" y2="-33.5"/><line class="ck-tk" x1="28.1" y1="-19.1" x2="34.7" y2="-23.6"/><line class="ck-tk" x1="35.6" y1="-10" x2="40.4" y2="-11.3"/><line class="ck-tk" x1="34" y1="1.7" x2="41.9" y2="2.1"/><line class="ck-tk" x1="34.4" y1="13.5" x2="39.1" y2="15.4"/><line class="ck-tk" x1="26" y1="21.9" x2="32.2" y2="27"/><text class="ck-num-s" x="-26" y="4.5" text-anchor="middle">5</text><text class="ck-num-s" x="-21.5" y="-11.5" text-anchor="middle">10</text><text class="ck-num-s" x="-8.3" y="-21.4" text-anchor="middle">15</text><text class="ck-num-s" x="8.3" y="-21.4" text-anchor="middle">20</text><text class="ck-num-s" x="21.5" y="-11.4" text-anchor="middle">25</text><text class="ck-num-s" x="26" y="4.5" text-anchor="middle">30</text><text class="ck-num-s" x="19.9" y="19.9" text-anchor="middle">35</text><text class="ck-num-s" x="0" y="22" text-anchor="middle">RPM</text><g class="ck-hand ck-rpm-hand"><path d="M-2.4 9 L-1.4 -33 L0 -38 L1.4 -33 L2.4 9 Z"/></g><circle class="ck-capdot" r="4"/></g>
+                <g class="ck-inst ck-small" transform="translate(730 710)"><circle class="ck-bezel" r="25"/><circle class="ck-bezel-ring" r="22"/><line class="ck-tk" x1="-11.3" y1="6.5" x2="-17.3" y2="10"/><line class="ck-tk" x1="0" y1="-13" x2="0" y2="-20"/><line class="ck-tk" x1="11.3" y1="6.5" x2="17.3" y2="10"/><g class="ck-sg-hand" transform="rotate(-40)"><path d="M-1.3 4 L0 -17 L1.3 4Z"/></g><circle class="ck-capdot" r="2.4"/></g>
+                <g class="ck-inst ck-small" transform="translate(785 710)"><circle class="ck-bezel" r="25"/><circle class="ck-bezel-ring" r="22"/><line class="ck-tk" x1="-11.3" y1="6.5" x2="-17.3" y2="10"/><line class="ck-tk" x1="0" y1="-13" x2="0" y2="-20"/><line class="ck-tk" x1="11.3" y1="6.5" x2="17.3" y2="10"/><g class="ck-sg-hand" transform="rotate(-25)"><path d="M-1.3 4 L0 -17 L1.3 4Z"/></g><circle class="ck-capdot" r="2.4"/></g>
+                <g class="ck-inst ck-small" transform="translate(860 612)"><circle class="ck-bezel" r="25"/><circle class="ck-bezel-ring" r="22"/><line class="ck-tk" x1="-11.3" y1="6.5" x2="-17.3" y2="10"/><line class="ck-tk" x1="0" y1="-13" x2="0" y2="-20"/><line class="ck-tk" x1="11.3" y1="6.5" x2="17.3" y2="10"/><g class="ck-sg-hand" transform="rotate(30)"><path d="M-1.3 4 L0 -17 L1.3 4Z"/></g><circle class="ck-capdot" r="2.4"/></g>
+                <g class="ck-inst ck-small" transform="translate(920 612)"><circle class="ck-bezel" r="25"/><circle class="ck-bezel-ring" r="22"/><line class="ck-tk" x1="-11.3" y1="6.5" x2="-17.3" y2="10"/><line class="ck-tk" x1="0" y1="-13" x2="0" y2="-20"/><line class="ck-tk" x1="11.3" y1="6.5" x2="17.3" y2="10"/><g class="ck-sg-hand" transform="rotate(-10)"><path d="M-1.3 4 L0 -17 L1.3 4Z"/></g><circle class="ck-capdot" r="2.4"/></g>
+                <g class="ck-inst ck-small" transform="translate(980 612)"><circle class="ck-bezel" r="25"/><circle class="ck-bezel-ring" r="22"/><line class="ck-tk" x1="-11.3" y1="6.5" x2="-17.3" y2="10"/><line class="ck-tk" x1="0" y1="-13" x2="0" y2="-20"/><line class="ck-tk" x1="11.3" y1="6.5" x2="17.3" y2="10"/><g class="ck-sg-hand" transform="rotate(10)"><path d="M-1.3 4 L0 -17 L1.3 4Z"/></g><circle class="ck-capdot" r="2.4"/></g>
+                <g class="ck-inst ck-small" transform="translate(860 672)"><circle class="ck-bezel" r="25"/><circle class="ck-bezel-ring" r="22"/><line class="ck-tk" x1="-11.3" y1="6.5" x2="-17.3" y2="10"/><line class="ck-tk" x1="0" y1="-13" x2="0" y2="-20"/><line class="ck-tk" x1="11.3" y1="6.5" x2="17.3" y2="10"/><g class="ck-sg-hand" transform="rotate(5)"><path d="M-1.3 4 L0 -17 L1.3 4Z"/></g><circle class="ck-capdot" r="2.4"/></g>
+                <g class="ck-inst ck-small" transform="translate(920 672)"><circle class="ck-bezel" r="25"/><circle class="ck-bezel-ring" r="22"/><line class="ck-tk" x1="-11.3" y1="6.5" x2="-17.3" y2="10"/><line class="ck-tk" x1="0" y1="-13" x2="0" y2="-20"/><line class="ck-tk" x1="11.3" y1="6.5" x2="17.3" y2="10"/><g class="ck-sg-hand" transform="rotate(-60)"><path d="M-1.3 4 L0 -17 L1.3 4Z"/></g><circle class="ck-capdot" r="2.4"/></g>
+                <g class="ck-inst ck-small" transform="translate(980 672)"><circle class="ck-bezel" r="25"/><circle class="ck-bezel-ring" r="22"/><line class="ck-tk" x1="-11.3" y1="6.5" x2="-17.3" y2="10"/><line class="ck-tk" x1="0" y1="-13" x2="0" y2="-20"/><line class="ck-tk" x1="11.3" y1="6.5" x2="17.3" y2="10"/><g class="ck-sg-hand" transform="rotate(20)"><path d="M-1.3 4 L0 -17 L1.3 4Z"/></g><circle class="ck-capdot" r="2.4"/></g>
+                <g class="ck-inst ck-small" transform="translate(1040 612)"><circle class="ck-bezel" r="25"/><circle class="ck-bezel-ring" r="22"/><line class="ck-tk" x1="-11.3" y1="6.5" x2="-17.3" y2="10"/><line class="ck-tk" x1="0" y1="-13" x2="0" y2="-20"/><line class="ck-tk" x1="11.3" y1="6.5" x2="17.3" y2="10"/><g class="ck-sg-hand" transform="rotate(-50)"><path d="M-1.3 4 L0 -17 L1.3 4Z"/></g><circle class="ck-capdot" r="2.4"/></g>
+                <g class="ck-inst ck-small" transform="translate(1040 672)"><circle class="ck-bezel" r="25"/><circle class="ck-bezel-ring" r="22"/><line class="ck-tk" x1="-11.3" y1="6.5" x2="-17.3" y2="10"/><line class="ck-tk" x1="0" y1="-13" x2="0" y2="-20"/><line class="ck-tk" x1="11.3" y1="6.5" x2="17.3" y2="10"/><g class="ck-sg-hand" transform="rotate(70)"><path d="M-1.3 4 L0 -17 L1.3 4Z"/></g><circle class="ck-capdot" r="2.4"/></g>
+                <g class="ck-switches">
+                <rect class="ck-sw" x="72" y="780" width="16" height="22"/><rect class="ck-sw-t" x="75" y="783" width="10" height="6"/>
+                <rect class="ck-sw" x="94" y="780" width="16" height="22"/><rect class="ck-sw-t" x="97" y="783" width="10" height="6"/>
+                <rect class="ck-sw" x="116" y="780" width="16" height="22"/><rect class="ck-sw-t" x="119" y="783" width="10" height="6"/>
+                <rect class="ck-sw" x="138" y="780" width="16" height="22"/><rect class="ck-sw-t" x="141" y="794" width="10" height="6"/>
+                <rect class="ck-sw" x="160" y="780" width="16" height="22"/><rect class="ck-sw-t" x="163" y="794" width="10" height="6"/>
+                <rect class="ck-sw" x="182" y="780" width="16" height="22"/><rect class="ck-sw-t" x="185" y="783" width="10" height="6"/>
+                <rect class="ck-sw" x="204" y="780" width="16" height="22"/><rect class="ck-sw-t" x="207" y="794" width="10" height="6"/>
+                </g>
+                <g class="ck-key"><circle class="ck-keyring" cx="150" cy="850" r="19"/><circle class="ck-keyhole" cx="150" cy="850" r="8"/><path class="ck-keyblade" d="M146 850 H154 V826 H146 Z"/><circle class="ck-latch" cx="150" cy="850" r="2.5"/></g>
+                <g class="ck-primer"><rect class="ck-knobbody" x="196" y="836" width="22" height="28"/><rect class="ck-knobtop" x="192" y="860" width="30" height="12"/></g>
+                <g class="ck-quadrant"><rect class="ck-quad-plate" x="572" y="772" width="152" height="118"/><rect class="ck-slot" x="614" y="786" width="12" height="94"/><rect class="ck-slot" x="674" y="786" width="12" height="94"/><path class="ck-quad-ln" d="M588 790 H602 M588 820 H602 M588 850 H602 M588 878 H602 M698 790 H712 M698 820 H712 M698 850 H712 M698 878 H712"/>
+                <g class="ck-mix-lever"><g transform="translate(680 790)"><rect class="ck-lv-bar ck-lv-red" x="-6" y="6" width="12" height="24"/><rect class="ck-lv-knob ck-lv-red" x="-14" y="-14" width="28" height="28" rx="6"/></g></g>
+                <g class="ck-thr-lever"><g transform="translate(620 850)"><rect class="ck-lv-bar ck-lv-blk" x="-6" y="6" width="12" height="24"/><rect class="ck-lv-knob ck-lv-blk" x="-14" y="-14" width="28" height="28" rx="6"/></g></g>
+                </g>
+                <g class="ck-carb"><line class="ck-stem" x1="786" y1="836" x2="786" y2="880"/><rect class="ck-knobtop" x="772" y="826" width="28" height="12"/></g>
+                <g class="ck-carb"><line class="ck-stem" x1="822" y1="846" x2="822" y2="880"/><circle class="ck-knobtop ck-knobtop-b" cx="822" cy="838" r="9"/></g>
+                <g class="ck-breakers"><rect class="ck-cb-plate" x="846" y="782" width="270" height="102"/>
+                <circle class="ck-cb" cx="868" cy="806" r="8"/>
+                <circle class="ck-cb" cx="897" cy="806" r="8"/>
+                <circle class="ck-cb" cx="926" cy="806" r="8"/>
+                <circle class="ck-cb" cx="955" cy="806" r="8"/>
+                <circle class="ck-cb" cx="984" cy="806" r="8"/>
+                <circle class="ck-cb" cx="1013" cy="806" r="8"/>
+                <circle class="ck-cb" cx="1042" cy="806" r="8"/>
+                <circle class="ck-cb" cx="1071" cy="806" r="8"/>
+                <circle class="ck-cb" cx="1100" cy="806" r="8"/>
+                <circle class="ck-cb" cx="868" cy="836" r="8"/>
+                <circle class="ck-cb" cx="897" cy="836" r="8"/>
+                <circle class="ck-cb" cx="926" cy="836" r="8"/>
+                <circle class="ck-cb" cx="955" cy="836" r="8"/>
+                <circle class="ck-cb" cx="984" cy="836" r="8"/>
+                <circle class="ck-cb" cx="1013" cy="836" r="8"/>
+                <circle class="ck-cb" cx="1042" cy="836" r="8"/>
+                <circle class="ck-cb" cx="1071" cy="836" r="8"/>
+                <circle class="ck-cb" cx="1100" cy="836" r="8"/>
+                <circle class="ck-cb" cx="868" cy="866" r="8"/>
+                <circle class="ck-cb" cx="897" cy="866" r="8"/>
+                <circle class="ck-cb" cx="926" cy="866" r="8"/>
+                <circle class="ck-cb" cx="955" cy="866" r="8"/>
+                <circle class="ck-cb" cx="984" cy="866" r="8"/>
+                <circle class="ck-cb" cx="1013" cy="866" r="8"/>
+                <circle class="ck-cb" cx="1042" cy="866" r="8"/>
+                <circle class="ck-cb" cx="1071" cy="866" r="8"/>
+                <circle class="ck-cb" cx="1100" cy="866" r="8"/>
+                </g>
+                <g transform="translate(335 860)"><g class="ck-yoke">
+                <path class="ck-yk-o" d="M-22 0 H-45 C-67.5 0 -82.3 -16 -84.1 -42 L-86 -64"/><path class="ck-yk-o" d="M22 0 H45 C67.5 0 82.3 -16 84.1 -42 L86 -64"/><path class="ck-yk-i" d="M-22 0 H-45 C-67.5 0 -82.3 -16 -84.1 -42 L-86 -64"/><path class="ck-yk-i" d="M22 0 H45 C67.5 0 82.3 -16 84.1 -42 L86 -64"/>
+                <path class="ck-grip" d="M-86 -32 L-86 -72"/><path class="ck-grip" d="M86 -32 L86 -72"/>
+                <circle class="ck-ptt" cx="-80" cy="-58" r="5"/><circle class="ck-hub" r="24"/><circle class="ck-hub-in" r="10"/>
+                </g></g>
+                </svg>
+                  <div class="ck-yoke-grip" role="slider" tabindex="0" aria-label="Yoke. Drag sideways to bank." aria-orientation="horizontal" aria-valuemin="-20" aria-valuemax="20" aria-valuenow="0" aria-valuetext="Wings level"></div>
+                  <button type="button" class="ck-throttle-grip" aria-label="Throttle. Push to depart."></button>
+                </div>
+                <!-- POV:cockpit:END -->
+              </div>
+              <figcaption class="k pov-cap"><span class="nb">POV</span> · <span class="nb">PA-28, left seat</span> · <span class="nb">held, nervously</span> · <span class="nb">drag the yoke</span></figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <!-- Static skeleton: keys and honest "JS off" cells read even with scripts blocked; script.js overwrites them.
+             Only rows that DO something are buttons/links (LDN toggles, GIT links, GLF cycles, RAIN snows). The rest are plain <li>. -->
+        <ul class="rows" id="rows">
+          <li>
+            <button class="row" type="button" data-id="ldn">
+              <span class="c1">LDN</span>
+              <span class="c2" id="ldnT">London</span>
+              <span class="c3" id="ldnV">—</span>
+              <span class="c4"><span class="cell" id="ldnS">JS OFF · STATIC PAGE</span><small id="ldnR">Sky over London: unknown. Probably grey.</small></span>
+              <span class="sr">Click to count the hours until Tim can leave the office.</span>
+            </button>
+          </li>
+          <li class="row">
+            <span class="c1">HKG</span>
+            <span class="c2">Hong Kong</span>
+            <span class="c3" id="hkgV">—</span>
+            <span class="c4"><span class="cell" id="hkgS">JS OFF · STATIC PAGE</span><small id="hkgR">Humid, obviously.</small></span>
+          </li>
+          <li class="row">
+            <span class="c1">CAF</span>
+            <span class="c2">Coffee</span>
+            <span class="c3" id="cafV">—</span>
+            <span class="c4"><span class="cell" id="cafS">JS OFF · STATIC PAGE</span><small id="cafR">0–4 cups, 08:00–16:00 London. Five decimal places. Essential.</small></span>
+          </li>
+          <li class="row">
+            <span class="c1">SNW</span>
+            <span class="c2" id="latN">La Tania · 2000&nbsp;m</span>
+            <span class="c3" id="latV">—</span>
+            <span class="c4"><span class="cell" id="latS">JS OFF · NO WEATHER</span><small id="latR"></small></span>
+          </li>
+          <li class="row">
+            <span class="c1">SNW</span>
+            <span class="c2" id="nisN">Niseko · Hirafu</span>
+            <span class="c3" id="nisV">—</span>
+            <span class="c4"><span class="cell" id="nisS">JS OFF · NO WEATHER</span><small id="nisR"></small></span>
+          </li>
+          <li>
+            <a class="row" id="gitRow" href="https://github.com/chitintim" rel="noopener noreferrer">
+              <span class="c1">GIT</span>
+              <span class="c2">Last commit</span>
+              <span class="c3" id="gitV">—</span>
+              <span class="c4"><span class="cell" id="gitS">JS OFF · SEE GITHUB</span><small id="gitR">Probably broken either way.</small></span>
+            </a>
+          </li>
+          <li>
+            <button class="row" type="button" data-id="glf">
+              <span class="c1">GLF</span>
+              <span class="c2">Golf handicap</span>
+              <span class="c3" id="glfV">30</span>
+              <span class="c4"><span class="cell" id="glfS">NOT A TYPO</span><small id="glfR">Yes, he is quite bad. He said so himself. More time in the rough than on the fairway.</small></span>
+              <span class="sr">Click for another excuse.</span>
+            </button>
+          </li>
+          <li>
+            <button class="row rain" type="button" data-id="rain" id="rain" aria-label="Make it rain. It will not rain.">
+              <span class="c1">RAIN</span>
+              <span class="c2">Make it rain</span>
+              <span class="c3" id="rainV">❄</span>
+              <span class="c4"><span class="cell" id="rainS">DO NOT PRESS</span><small>It will not rain. It has never rained. Also try typing "powder".</small></span>
+            </button>
+          </li>
+        </ul>
+
+        <div class="pax">
+          <span class="k">PAX</span>
+          <p id="bio">Tim. Hong Kong → London. Ex-Rolls-Royce engineer (jets, not the cars), now a management consultant who makes slides for a living (kill me). All gear, no idea. Perpetually obsessed with <span id="obs">skiing</span>.</p>
+          <span class="k pax-m">Seat: middle, obviously · Class: economy (consultant, not partner) · Status: boarded, reluctantly</span>
+        </div>
+
+        <noscript>
+          <div class="nojs">
+            <p><strong>NOSCRIPT ·</strong> The board is a poster today: no clocks, no coffee, no count, no snow. Everything below still works as plain links, which is more than can be said for the golf.</p>
+            <ul>
+              <li><a class="lnk" href="https://github.com/chitintim" rel="noopener noreferrer">GitHub</a></li>
+              <li><a class="lnk" href="https://trips.fontem.ai/" rel="noopener noreferrer">Trips</a></li>
+              <li><a class="lnk" href="https://chitintim.github.io/winddrift/">Winddrift</a></li>
+              <li><a class="lnk" href="https://chitintim.github.io/sail/">Sail</a></li>
+              <li><a class="lnk" href="https://chitintim.github.io/veggie/">HK Veg</a></li>
+              <li><a class="lnk" href="https://chitintim.github.io/dec25-ski/">La Tania, Dec 25</a></li>
+              <li><a class="lnk" href="https://chitintim.github.io/dec25-ski-group2/">Les Menuires, NYE 25/26</a></li>
+              <li><a class="lnk" href="https://chitintim.github.io/japan26-ski-w1/">Niseko, Mar 26</a></li>
+            </ul>
+          </div>
+        </noscript>
+      </section>
+
+      <div class="act act-pass" data-act="goggles" data-mode="pass">
+        <figure class="pov" data-pov="goggles" aria-label="View through ski goggles, looking down a piste.">
+          <div class="pov-box" style="--ar:1200/600">
+            <!-- POV:goggles:START -->
+            <div class="scene scene-goggles" id="pov-goggles">
+              <svg class="gg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+                <defs>
+                  <clipPath id="gg-lens" clipPathUnits="objectBoundingBox"><path transform="scale(0.00083333333 0.00166666667)" d="M160 50H1040A90 90 0 0 1 1130 140V460A90 90 0 0 1 1040 550H695A95 95 0 0 0 505 550H160A90 90 0 0 1 70 460V140A90 90 0 0 1 160 50Z"/></clipPath>
+                </defs>
+              </svg>
+              <div class="gg-lens" aria-hidden="true" style="clip-path:url(#gg-lens);-webkit-clip-path:url(#gg-lens)">
+                <div class="gg-plates">
+                  <img class="gg-plate gg-plate-1" data-plate="summit" src="assets/plates/goggles-1-summit.webp" width="2000" height="1000" alt="" decoding="async" loading="lazy">
+                  <img class="gg-plate gg-plate-2" data-plate="trees" src="assets/plates/goggles-2-trees.webp" width="2000" height="1000" alt="" decoding="async" loading="lazy">
+                </div>
+                <div class="gg-tint gg-tint-cool"></div>
+                <div class="gg-tint gg-tint-warm"></div>
+                <svg class="gg-inner" viewBox="0 0 1200 600" focusable="false">
+                  <defs>
+                    <g id="gg-flake"><path d="M-22 0H22M-11 -19L11 19M-11 19L11 -19" class="gg-flake-line"/><circle r="4" class="gg-flake-dot"/></g>
+                  </defs>
+                  <g class="gg-snow">
+                    <g transform="translate(130 120)"><ellipse class="gg-sb gg-blob" style="--t:0.02" rx="34" ry="26"/></g>
+                    <g transform="translate(210 330)"><ellipse class="gg-sb gg-blob" style="--t:0.06" rx="18" ry="18"/></g>
+                    <g transform="translate(330 90)"><ellipse class="gg-sb gg-blob" style="--t:0.1" rx="22" ry="16"/></g>
+                    <g transform="translate(150 470)"><ellipse class="gg-sb gg-blob" style="--t:0.14" rx="40" ry="30"/></g>
+                    <g transform="translate(980 110)"><ellipse class="gg-sb gg-blob" style="--t:0.18" rx="30" ry="24"/></g>
+                    <g transform="translate(1060 300)"><ellipse class="gg-sb gg-blob" style="--t:0.22" rx="20" ry="26"/></g>
+                    <g transform="translate(870 500)"><ellipse class="gg-sb gg-blob" style="--t:0.26" rx="32" ry="22"/></g>
+                    <g transform="translate(1000 430)"><ellipse class="gg-sb gg-blob" style="--t:0.3" rx="44" ry="34"/></g>
+                    <g transform="translate(780 80)"><ellipse class="gg-sb gg-blob" style="--t:0.34" rx="16" ry="16"/></g>
+                    <g transform="translate(400 500)"><ellipse class="gg-sb gg-blob" style="--t:0.38" rx="26" ry="18"/></g>
+                    <g transform="translate(240 210)"><ellipse class="gg-sb gg-blob" style="--t:0.42" rx="24" ry="30"/></g>
+                    <g transform="translate(900 250)"><ellipse class="gg-sb gg-blob" style="--t:0.46" rx="16" ry="14"/></g>
+                    <g transform="translate(610 110)"><ellipse class="gg-sb gg-blob" style="--t:0.52" rx="20" ry="22"/></g>
+                    <g transform="translate(330 380)"><ellipse class="gg-sb gg-blob" style="--t:0.58" rx="14" ry="14"/></g>
+                    <g transform="translate(1090 500)"><ellipse class="gg-sb gg-blob" style="--t:0.64" rx="26" ry="20"/></g>
+                    <g transform="translate(300 230) rotate(10) scale(1.0)"><g class="gg-sb gg-flakewrap" style="--t:0.08"><use href="#gg-flake"/></g></g>
+                    <g transform="translate(700 330) rotate(0) scale(1.4)"><g class="gg-sb gg-flakewrap" style="--t:0.2"><use href="#gg-flake"/></g></g>
+                    <g transform="translate(950 180) rotate(20) scale(1.1)"><g class="gg-sb gg-flakewrap" style="--t:0.36"><use href="#gg-flake"/></g></g>
+                    <g transform="translate(520 415) rotate(5) scale(1.2)"><g class="gg-sb gg-flakewrap" style="--t:0.48"><use href="#gg-flake"/></g></g>
+                    <g transform="translate(180 330) rotate(15) scale(0.9)"><g class="gg-sb gg-flakewrap" style="--t:0.6"><use href="#gg-flake"/></g></g>
+                    <g transform="translate(0 600)"><path class="gg-sb gg-band" style="--t:0" d="M0 -76Q100 -96 220 -82T440 -88T700 -84T940 -92T1200 -78V0H0Z"/></g>
+                  </g>
+                  <g transform="translate(405 650)"><g class="gg-ski gg-ski-l"><g transform="rotate(8)"><path class="gg-ski-body" d="M-14 0L-13 -200C-18 -235 -18 -262 -8 -278Q0 -286 8 -278C18 -262 18 -235 13 -200L14 0Z"/><path class="gg-ski-line" d="M0 -12V-200"/><path class="gg-ski-shovel" d="M-14 -246Q0 -258 14 -246"/><path class="gg-ski-hi" d="M-7 -50L-6 -190"/></g></g></g>
+                  <g transform="translate(795 650)"><g class="gg-ski gg-ski-r"><g transform="rotate(-8)"><path class="gg-ski-body" d="M-14 0L-13 -200C-18 -235 -18 -262 -8 -278Q0 -286 8 -278C18 -262 18 -235 13 -200L14 0Z"/><path class="gg-ski-line" d="M0 -12V-200"/><path class="gg-ski-shovel" d="M-14 -246Q0 -258 14 -246"/><path class="gg-ski-hi" d="M-7 -50L-6 -190"/></g></g></g>
+                  <g class="gg-glove"><path class="gg-glove-body" d="M-80 160L-95 -20C-100 -120 -50 -150 0 -150C60 -150 100 -110 100 -30L90 160Z"/><path class="gg-glove-body" d="M-95 30C-150 10 -170 -40 -140 -70C-120 -90 -100 -60 -90 -30Z"/><rect class="gg-glove-body" x="-100" y="110" width="200" height="80" rx="14"/><path class="gg-glove-cuff" d="M-100 128H100"/><path class="gg-glove-seam" d="M0 -140V40"/></g>
+                </svg>
+              </div>
+              <svg class="gg-art" viewBox="0 0 1200 600" aria-hidden="true" focusable="false">
+                <rect class="gg-foam" x="14" y="14" width="1172" height="572" rx="70"/>
+                <path class="gg-rim-ink" d="M160 50H1040A90 90 0 0 1 1130 140V460A90 90 0 0 1 1040 550H695A95 95 0 0 0 505 550H160A90 90 0 0 1 70 460V140A90 90 0 0 1 160 50Z"/>
+                <path class="gg-rim-tint" transform="translate(600 300) scale(.992 .985) translate(-600 -300)" d="M160 50H1040A90 90 0 0 1 1130 140V460A90 90 0 0 1 1040 550H695A95 95 0 0 0 505 550H160A90 90 0 0 1 70 460V140A90 90 0 0 1 160 50Z"/>
+              </svg>
+              <button type="button" class="gg-wipe" aria-label="Wipe the lens"></button>
+            </div>
+            <!-- POV:goggles:END -->
+          </div>
+          <figcaption class="k pov-cap"><span class="nb">POV</span> · <span class="nb">goggles</span> · <span class="nb">visibility poor, mood unaffected</span> · <span class="nb">wipe the lens</span></figcaption>
+        </figure>
+      </div>
+
+      <section id="schedule" aria-labelledby="schH">
+        <div class="sec-h">
+          <h2 id="schH">Schedule</h2>
+          <span class="k" id="schK">Trips survived: some · Injuries: 0 (so far) · yes, it's a problem</span>
+        </div>
+        <ul class="rows" id="trips"></ul>
+      </section>
+
+      <section id="gates" aria-labelledby="gatH">
+        <div class="sec-h">
+          <h2 id="gatH">Gates</h2>
+          <span class="k">Stuff I made · Claude did 90% · graded like pistes: <span data-grade="green"><span class="dot green"></span>works</span> <span data-grade="blue"><span class="dot blue"></span>mostly</span> <span data-grade="red"><span class="dot red"></span>probably broken</span> <span data-grade="black"><span class="dot black"></span>the serious one (retired, thank god)</span></span>
+        </div>
+        <div class="gates" id="gateGrid"></div>
+      </section>
+
+      <section id="run" aria-labelledby="runH">
+        <div class="sec-h">
+          <h2 id="runH">Gate 99</h2>
+          <span class="k">Powder Run · delayed indefinitely · play this while you wait</span>
+        </div>
+        <div class="run">
+          <div>
+            <div class="screen">
+              <canvas id="game" width="400" height="500" aria-label="Powder Run: a tiny skiing game. Dodge the trees."></canvas>
+              <div class="ov" id="ovStart"><b>POWDER RUN</b><span>Daily run <span id="runNo">#…</span> · same trees for everyone today</span><button class="bt" id="start" type="button">Hit the slopes</button></div>
+              <div class="ov" id="ovOver" hidden><b id="ovTitle">TREE'D!</b><span class="sc" id="ovScore">0 m</span><span id="ovLine"></span><button class="bt" id="again" type="button">Try again</button></div>
+            </div>
+            <div class="pad"><button class="bt" id="L" type="button" aria-label="Steer left">◀</button><button class="bt" id="R" type="button" aria-label="Steer right">▶</button></div>
+          </div>
+          <ul class="rows">
+            <li class="row">
+              <span class="c1">RUN</span>
+              <span class="c2">Daily run</span>
+              <span class="c3" id="runNo2">#…</span>
+              <span class="c4">Seeded by the date<small>Same trees for everyone today, on every device. Tomorrow, different trees. Same result.</small></span>
+            </li>
+            <li class="row">
+              <span class="c1">DST</span>
+              <span class="c2">Distance</span>
+              <span class="c3" id="score">0 m</span>
+              <span class="c4"><span class="cell" id="spdS">STATIONARY</span><small>Like his career.</small></span>
+            </li>
+            <li class="row">
+              <span class="c1">HI</span>
+              <span class="c2">Best on this device</span>
+              <span class="c3" id="hi">0 m</span>
+              <span class="c4"><button class="lnk" id="share" type="button">Share score</button><small>Copies a brag line to your clipboard (or opens the share sheet on a phone). Nobody will be impressed.</small></span>
+            </li>
+            <li class="row">
+              <span class="c1">CTL</span>
+              <span class="c2">Controls</span>
+              <span class="c3">← →</span>
+              <span class="c4">Keys, drag, tilt<small>Tilt steering asks permission on iPhone. Say yes. Or don't. Claude wrote this bit.</small></span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <div class="act act-pass" data-act="golf" data-mode="pass">
+        <figure class="pov" data-pov="golf" aria-label="A tee shot, traced. It does not find the fairway.">
+          <div class="pov-box" style="--ar:1200/480">
+            <!-- POV:golf:START -->
+            <div class="scene scene-golf" id="pov-golf">
+              <img class="gf-plate" src="assets/plates/golf-1-fairway.webp" width="2400" height="960" alt="" decoding="async" loading="lazy" aria-hidden="true">
+              <svg class="gf-art" viewBox="0 0 1200 480" aria-hidden="true" focusable="false">
+                <rect class="gf-ground" x="0" y="410" width="1200" height="70"/>
+                <path class="gf-grass" d="M60 410l-3-9M64 410l2-7M210 410l-3-8M214 410l3-9M330 410l-2-8M470 410l-3-9M474 410l2-7M590 410l-2-8M720 410l-3-9M724 410l3-7M960 410l-2-8M964 410l3-9M1090 410l-3-8M1150 410l2-9"/>
+                <line class="gf-ground-line" x1="0" y1="410" x2="1200" y2="410"/>
+                <g transform="translate(150 411)"><path class="gf-tee" d="M-10 -28Q0 -22 10 -28L3 -12L0 0L-3 -12Z"/></g>
+                <path class="gf-tracer" id="gf-path" d="M150 372 C380 185 690 -50 852 346" pathLength="1"/>
+                <g class="gf-ball">
+                  <circle class="gf-ball-body" r="11"/>
+                  <path class="gf-dimple" d="M-6 2 q2 3 5 2 M1 -5 q3 0 4 3 M-7 -4 q1 -2 3 -3"/>
+                </g>
+                <g transform="translate(60 -260)"><g class="gf-club"><g transform="translate(-60 260)">
+                  <g class="gf-shaft"><line x1="60" y1="-260" x2="126" y2="368"/></g>
+                  <g class="gf-head"><path d="M120 364 L131 366 L138 380 Q139 392 137 402 L106 402 Q99 392 107 382 Z"/></g>
+                </g></g></g>
+                <g transform="translate(855 410)"><g class="gf-trees"><g transform="translate(-855 -410)">
+                  <g class="gf-tree"><rect x="808" y="362" width="8" height="48"/><ellipse cx="812" cy="338" rx="32" ry="40"/></g>
+                  <g class="gf-tree"><rect x="852" y="340" width="8" height="70"/><ellipse cx="856" cy="312" rx="44" ry="60"/></g>
+                  <g class="gf-tree"><rect x="891" y="360" width="8" height="50"/><ellipse cx="895" cy="338" rx="30" ry="38"/></g>
+                </g></g></g>
+                <g transform="translate(852 346)"><g class="gf-marker"><circle class="gf-marker-ink" r="13"/><circle class="gf-marker-ring" r="13"/></g></g>
+              </svg>
+            </div>
+            <!-- POV:golf:END -->
+          </div>
+          <figcaption class="k pov-cap"><span class="nb">POV</span> · <span class="nb">first tee</span> · <span class="nb">handicap 30 (not a typo)</span> · <span class="nb">it's in the trees</span></figcaption>
+        </figure>
+      </div>
+
+      <section id="facts" aria-labelledby="annH">
+        <div class="sec-h">
+          <h2 id="annH">Announcements</h2>
+          <span class="k">Random facts nobody asked for · severity out of 5 (consultant habit, sorry) · click one</span>
+        </div>
+        <ul class="rows" id="factRows"></ul>
+      </section>
+    </main>
+
+    <footer>
+      <ul class="rows">
+        <li class="row">
+          <span class="c1">OPS</span>
+          <span class="c2">Board v4 · the previous three were worse · operated by Tim · 90% Claude, 10% Stack Overflow · runs on Open-Meteo, the GitHub API and spite</span>
+        </li>
+        <li class="row">
+          <span class="c1">GIT</span>
+          <span class="c2">Find me on <a href="https://github.com/chitintim" rel="noopener noreferrer">GitHub</a>, where I commit crimes against code. This page changes based on my mood. Refresh for chaos.</span>
+        </li>
+        <li class="row">
+          <span class="c1">SRC</span>
+          <span class="c2">Source: trust me. Analysis: Claude (90%), Tim (10%, mostly typos). Confidential — it isn't.</span>
+        </li>
+        <li class="row">
+          <span class="c1">TTY</span>
+          <div class="c2">
+            <button class="lnk prompt" id="promptBtn" type="button" aria-expanded="false" aria-controls="term">tim@london:~$ <i>▌</i></button>
+            <div class="term" id="term" hidden>
+              <pre id="termOut">type "help". or don't. i'm not your manager.</pre>
+              <label>$ <input id="termIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Terminal command"></label>
+            </div>
+          </div>
+        </li>
+      </ul>
+    </footer>
+
+  </div>
+
+  <div class="tan" id="tan" role="status" aria-live="polite"></div>
+  <div class="snow" id="snow" aria-hidden="true"></div>
+
+  <script src="board.js"></script>
+  <script src="game.js" defer></script>
+  <script src="script.js" defer></script>
+  <script src="pov/cockpit.js" defer></script>
+  <script src="pov/goggles.js" defer></script>
+  <script src="pov/golf.js" defer></script>
+  <script src="journey.js" defer></script>
+</body>
+</html>

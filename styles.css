@@ -1,0 +1,317 @@
+/* ═══ DEPARTURES BOARD v4, re-skinned marine for v2 — the board's visual system (layout and type are v4's; journey.css lays out the pinned and in-flow scenes).
+   One idea: it is a board. Rows on 1px rules, a status word per row, five words in Archivo, everything else Plex Mono.
+   Flat on purpose: zero gradients, zero blur, zero box-shadow, zero border-radius anywhere below this comment.
+   Amber = live value. Green/red = news. Blue = the "mostly" piste dot only. --sky = London's sky, set by script.js.
+   v2: the near-black is now deep marine (tokens only; --marine, --tint, --ink are new and used by the scenes). Every text pair is checked at >= 4.5:1 on --bg and --flap.
+   Motion at idle: the ticker, and a propeller (which had better keep turning). Everything else moves because you did something. Claude wrote this bit. ═══ */
+
+:root {
+  --bg: #082747;       /* deep marine */
+  --flap: #0c335c;     /* tiles, panels */
+  --marine: #0b4f8a;   /* the hero blue: large fills */
+  --tint: #8cc4f2;     /* lighter tint: line-art highlights */
+  --ink: #04162a;      /* darkest: outlines, frames */
+  --rule: #17456f;
+  --rule-2: #2a5d8f;
+  --text: #ece9e2;
+  --dim: #9db8d2;      /* 7.3:1 on --bg, 6.2:1 on --flap */
+  --amber: #ffb000;
+  --green: #3fe27a;
+  --red: #ff6b6b;
+  --blue: #6cb4ff;
+  --sky: #1a2350;      /* night by default; script.js sets dawn/day/dusk every 30 s */
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+  --disp: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --gut: clamp(16px, 4vw, 48px);
+  --col1: 52px;        /* the KEY column */
+}
+
+/* ── reset-ish ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--bg); color-scheme: dark; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+  overflow-x: hidden;
+  min-height: 100vh;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+a { color: inherit; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left; appearance: none; -webkit-appearance: none; }
+button, a { -webkit-tap-highlight-color: transparent; } /* flat board, no grey flash on iOS; :focus-visible still shows for keyboards */
+img, canvas, svg { max-width: 100%; }
+h1, h2, h3 { font-weight: inherit; font-size: inherit; }
+ul { list-style: none; }
+[hidden] { display: none !important; }
+::selection { background: var(--amber); color: var(--bg); }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+main:focus { outline: none; }
+
+/* utilities */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: -999px; top: 8px; background: var(--amber); color: var(--bg); padding: 8px 12px; z-index: 20; text-decoration: none; }
+.skip:focus { left: 8px; }
+.k { font-size: 12px; color: var(--dim); letter-spacing: .14em; text-transform: uppercase; text-wrap: pretty; text-wrap: balance; }
+.ok { color: var(--green); }
+.no { color: var(--red); }
+.am { color: var(--amber); }
+.bl { color: var(--blue); }
+.dm { color: var(--dim); }
+
+/* the sky edge: 3px of London's sky, full width, the one ambient thing */
+.edge { height: 3px; background: var(--sky); transition: background 2s linear; }
+
+.container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding-left: max(var(--gut), env(safe-area-inset-left));
+  padding-right: max(var(--gut), env(safe-area-inset-right));
+}
+
+/* ── masthead ── */
+header { border-bottom: 1px solid var(--rule); }
+.mast { display: grid; grid-template-columns: auto 1fr auto; gap: 16px 24px; align-items: center; padding: 14px 0; }
+/* the split-flap tile: one glyph, a seam through the middle, the lower flap a shade darker */
+.tile {
+  width: 52px; height: 52px;
+  border: 1px solid var(--rule-2);
+  background: var(--flap);
+  display: grid; place-items: center;
+  font-size: 28px; line-height: 1;
+  position: relative; overflow: hidden;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.tile::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; bottom: 0; background: rgba(4, 22, 42, .35); }
+.tile::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--bg); }
+.name { font-family: var(--disp); font-weight: 800; font-stretch: 125%; font-size: clamp(22px, 2.6vw, 34px); line-height: 1; letter-spacing: -.01em; text-transform: uppercase; }
+.sub { font: 400 12px/1.6 var(--mono); color: var(--dim); letter-spacing: .14em; margin-top: 3px; }
+.clocks { display: flex; gap: 22px; }
+.clk { text-align: right; }
+.clk b { display: block; font-size: 22px; font-weight: 600; letter-spacing: .02em; color: var(--text); white-space: nowrap; }
+.clk .k { display: block; white-space: nowrap; }
+.clk .k i { display: inline-block; width: 6px; height: 6px; background: var(--sky); margin-right: 6px; vertical-align: 1px; transition: background 2s linear; }
+.shake { animation: sh .45s linear; }
+@keyframes sh {
+  10%, 90% { transform: translate(-1px, 0); }
+  20%, 80% { transform: translate(2px, 0); }
+  30%, 50%, 70% { transform: translate(-3px, 1px); }
+  40%, 60% { transform: translate(3px, -1px); }
+}
+
+/* ── ticker: taglines, one transform loop, pauses on hover, static + wrapping under reduced motion ── */
+.tick { border-bottom: 1px solid var(--rule); overflow: hidden; white-space: nowrap; font-size: 12px; color: var(--dim); letter-spacing: .1em; text-transform: uppercase; padding: 7px 0; }
+.tick span { display: inline-block; animation: tk 90s linear infinite; will-change: transform; }
+@keyframes tk { to { transform: translateX(-50%); } }
+
+/* ── the board (hero) ── */
+.board { padding: clamp(28px, 5vh, 56px) 0 clamp(24px, 4vh, 40px); }
+/* Number on the left, status block hugging it on the right. flex-wrap means the status block drops underneath
+   the moment it cannot fit, at ANY width, instead of a grid overflowing the viewport. No min-width:0 on the number
+   cell: its nowrap width is the floor. */
+.dep { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 40px; border-bottom: 1px solid var(--rule); padding-bottom: 18px; }
+.dep-n { flex: 0 0 auto; max-width: 100%; }
+.dep .k { display: block; margin-bottom: 10px; }
+.big {
+  font-size: clamp(40px, 8vw, 120px);
+  font-weight: 600; line-height: .92; letter-spacing: -.03em;
+  color: var(--amber);
+  white-space: nowrap; display: block; padding: 0; max-width: 100%;
+}
+.big.long { font-size: clamp(36px, 7.2vw, 108px); }
+.big em { font-style: normal; font-size: .22em; letter-spacing: .1em; color: var(--text); font-weight: 400; margin-left: .5em; }
+.big.slopes { color: var(--green); }
+.dep-st { flex: 1 1 200px; max-width: 380px; min-width: 0; padding-bottom: 6px; }
+.dep-st .st { font-size: 15px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.dep-st .rm { color: var(--dim); font-size: 13px; margin-top: 6px; max-width: 44ch; }
+@media (max-width: 859.98px) { /* beside the number from 860px, under it below */
+  .dep-st { flex-basis: 100%; max-width: none; padding-bottom: 0; }
+}
+
+/* ── rows: KEY | THING | VALUE | STATUS + remark. One grid per row (works everywhere); where subgrid exists the
+   whole list shares its columns so every amber value right-aligns and hugs the status word — a board, not a spreadsheet. ── */
+.rows { list-style: none; }
+.row {
+  display: grid;
+  grid-template-columns: var(--col1) minmax(0, 1fr) auto minmax(0, 1.6fr);
+  gap: 0 20px;
+  align-items: start;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--rule);
+  width: 100%;
+  text-decoration: none;
+  color: inherit;
+}
+footer .row { grid-template-columns: var(--col1) 1fr; }
+@supports (grid-template-columns: subgrid) {
+  .rows { display: grid; grid-template-columns: var(--col1) minmax(0, 1fr) auto minmax(0, 1.6fr); column-gap: 20px; }
+  .run .rows { grid-template-columns: var(--col1) minmax(0, 1fr) auto minmax(0, 1.2fr); }
+  footer .rows { grid-template-columns: var(--col1) 1fr; }
+  .rows > li, .rows > li > .row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  .row .c3 { text-align: right; }
+}
+.row .c1 { color: var(--dim); font-size: 12px; letter-spacing: .12em; padding-top: 2px; white-space: nowrap; }
+.row .c2 { text-transform: uppercase; letter-spacing: .06em; }
+.row .c3 { color: var(--amber); font-weight: 600; white-space: nowrap; }
+.row .c4 { text-transform: uppercase; letter-spacing: .06em; font-size: 13px; padding-top: 1px; }
+.row .c4 small { display: block; text-transform: none; letter-spacing: 0; color: var(--dim); font-size: 12px; margin-top: 2px; }
+/* hover never lies: only <button>/<a> rows react. :hover lives in the (hover: hover) block at the bottom: iOS keeps a tapped :hover stuck. */
+button.row:focus-visible .c1, a.row:focus-visible .c1 { color: var(--amber); }
+button.row:focus-visible, a.row:focus-visible { outline-offset: -2px; }
+.row.rain .c1 { color: var(--red); }
+.cell { display: inline-block; }
+.flip { animation: fl .32s ease-in-out; transform-origin: 50% 50%; backface-visibility: hidden; }
+@keyframes fl {
+  0% { transform: rotateX(0); }
+  45% { transform: rotateX(-90deg); opacity: .4; }
+  55% { transform: rotateX(90deg); }
+  100% { transform: rotateX(0); }
+}
+
+.pax { display: grid; grid-template-columns: var(--col1) 1fr; gap: 6px 20px; padding: 18px 0 0; }
+.pax p { font-size: 15px; line-height: 1.55; max-width: 70ch; }
+.pax .pax-m { grid-column: 2; }
+
+/* JS off: the board is a poster, so say so and hand over the links */
+.nojs { padding: 18px 0; border-bottom: 1px solid var(--rule); }
+.nojs p { max-width: 70ch; }
+.nojs ul { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 10px; }
+
+/* ── sections ── */
+section { padding: clamp(40px, 7vh, 88px) 0 0; }
+.sec-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 16px; border-bottom: 2px solid var(--text); padding-bottom: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+.sec-h h2 { font-family: var(--disp); font-weight: 800; font-stretch: 125%; font-size: clamp(22px, 3.4vw, 44px); line-height: 1; letter-spacing: -.01em; text-transform: uppercase; min-width: 0; overflow-wrap: anywhere; }
+.sec-h .k { padding-bottom: 3px; }
+
+/* ── gates: 1 column, 2 from 640px, graded like pistes ── */
+.gates { display: grid; grid-template-columns: 1fr; gap: 0; }
+@media (min-width: 640px) { .gates { grid-template-columns: 1fr 1fr; gap: 0 40px; } }
+.gate { display: block; text-decoration: none; color: inherit; padding: 16px 0; border-bottom: 1px solid var(--rule); min-width: 0; }
+a.gate:focus-visible .g1 { color: var(--amber); }
+.gate .g1 { font-size: 12px; color: var(--dim); letter-spacing: .14em; display: flex; justify-content: space-between; gap: 6px 12px; text-transform: uppercase; flex-wrap: wrap; }
+.gate .g1 b { font-weight: 600; color: var(--text); text-align: right; margin-left: auto; } /* a wrapped status still hugs the right edge */
+.gate h3 { font-weight: 600; font-size: 17px; letter-spacing: .04em; text-transform: uppercase; margin: 6px 0 4px; }
+.gate p { color: var(--dim); font-size: 13px; max-width: 44ch; }
+.gate small { display: block; color: var(--dim); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; margin-top: 6px; overflow-wrap: anywhere; }
+.dot { display: inline-block; width: 9px; height: 9px; vertical-align: 0; margin-right: 6px; }
+.dot.green { background: var(--green); }
+.dot.blue { background: var(--blue); }
+.dot.red { background: var(--red); }
+.dot.black { background: var(--text); transform: rotate(45deg) scale(.8); }
+
+/* ── Gate 99 · Powder Run. game.js owns everything inside .screen; this is just the frame. ── */
+.run { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 0 40px; align-items: start; padding-top: 16px; }
+.run > * { min-width: 0; }
+.screen { position: relative; border: 1px solid var(--rule-2); background: #e8ecf0; overflow: hidden; }
+/* touch-action: the page scrolls over an idle canvas; only a run in progress (script.js toggles .running from the overlays) claims the thumb.
+   .screen #game outranks the #game rule game.js injects. */
+.screen canvas, .screen #game { display: block; width: 100%; max-width: 400px; aspect-ratio: 4 / 5; touch-action: pan-y; cursor: crosshair; }
+.screen.running canvas, .screen.running #game { touch-action: none; }
+.ov { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 4px; justify-items: start; text-align: left; background: rgba(8, 39, 71, .92); border-top: 1px solid var(--rule-2); padding: 12px 16px; }
+.ov b { font-family: var(--disp); font-weight: 800; font-stretch: 125%; font-size: 22px; line-height: 1.1; letter-spacing: .02em; }
+.ov span { font-size: 12px; color: var(--dim); letter-spacing: .05em; text-transform: uppercase; }
+.ov .sc { font-size: 36px; color: var(--amber); font-weight: 600; letter-spacing: -.02em; text-transform: none; line-height: 1; }
+.bt { border: 1px solid var(--rule-2); padding: 10px 16px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--text); background: var(--flap); }
+.bt:focus-visible { border-color: var(--amber); color: var(--amber); }
+.ov .bt { margin-top: 6px; padding: 8px 14px; }
+/* the start strip stays under ~140px (one title, two hint lines, the button) so the gate and the skier at the top of the piste are in view before a run */
+.pad { display: none; grid-template-columns: 1fr 1fr; gap: 1px; margin-top: 1px; max-width: 400px; }
+.pad .bt { padding: 16px; text-align: center; font-size: 18px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.lnk { white-space: nowrap; color: var(--amber); text-decoration: none; border-bottom: 1px solid var(--rule-2); text-transform: uppercase; letter-spacing: .06em; font-size: 13px; }
+.lnk:focus-visible { border-color: var(--amber); }
+.run .row { grid-template-columns: var(--col1) minmax(0, 1fr) auto minmax(0, 1.2fr); }
+
+/* ── footer + terminal ── */
+footer { padding: 28px 0 96px; border-top: 2px solid var(--text); margin-top: clamp(32px, 5vh, 56px); } /* the 2px rule does the separating */
+footer .row .c2 { font-size: 13px; text-transform: none; letter-spacing: 0; line-height: 1.6; }
+footer .c2 a, footer .c2 button.lnk { white-space: nowrap; color: var(--amber); text-decoration: none; border-bottom: 1px solid var(--rule-2); font-size: 13px; letter-spacing: .06em; }
+footer .c2 a:focus-visible { border-color: var(--amber); }
+.prompt, footer .c2 button.prompt { font-family: var(--mono); color: var(--green); text-transform: none; letter-spacing: 0; border: 0 !important; } /* green like a real prompt; outranks the amber footer link rule */
+.prompt i { font-style: normal; }
+.prompt[aria-expanded="true"] i { animation: bl 1s steps(1) infinite; } /* blinks only while the terminal is open */
+@keyframes bl { 50% { opacity: 0; } }
+.term { margin-top: 14px; border: 1px solid var(--rule-2); background: var(--flap); max-width: 640px; }
+.term pre { font: inherit; font-size: 13px; color: var(--text); padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow: auto; }
+.term label { display: flex; gap: 8px; align-items: center; border-top: 1px solid var(--rule-2); padding: 8px 14px; color: var(--green); font-size: 13px; }
+.term input { flex: 1; min-width: 0; background: none; border: 0; color: var(--text); font: inherit; font-size: 16px; outline: none; appearance: none; -webkit-appearance: none; } /* 16px: iOS Safari does not zoom */
+
+/* ── the only fixed things: the tannoy strip and the snow layer ── */
+.tan {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  max-width: 560px; z-index: 9;
+  background: var(--flap); border: 1px solid var(--amber);
+  padding: 12px 14px; font-size: 13px; letter-spacing: .04em;
+  opacity: 0; transform: translateY(8px);
+  transition: opacity .25s, transform .25s;
+  pointer-events: none;
+}
+.tan.on { opacity: 1; transform: none; }
+.tan b { color: var(--amber); font-weight: 600; margin-right: 8px; }
+.snow { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 8; }
+.snow i { position: absolute; top: -4vh; font-style: normal; color: var(--text); animation: fall linear forwards; opacity: .9; }
+@keyframes fall { to { transform: translateY(110vh); } }
+
+/* ── desktop density: on a wide screen the rows read as a board ── */
+@media (min-width: 1280px) {
+  .row { padding: 10px 0; }
+  .row .c1 { padding-top: 3px; }
+  .gate p { max-width: 60ch; } /* cards are ~570px here; 44ch left the right 40% empty */
+}
+
+/* ── phone: two-line ledger rows, clocks side by side under a rule, unit under the number ── */
+@media (max-width: 760px) {
+  .mast { grid-template-columns: auto 1fr; gap: 12px 16px; padding: 12px 0; }
+  .clocks { grid-column: 1 / -1; justify-content: space-between; gap: 12px; border-top: 1px solid var(--rule); padding-top: 10px; }
+  .clk { text-align: left; }
+  .clk b { font-size: 18px; }
+  .clk .k { font-size: 11px; letter-spacing: .08em; }
+  .board { padding-top: 22px; }
+  .big { font-size: clamp(44px, 14.5vw, 64px); }
+  .big.long { font-size: clamp(40px, 13vw, 58px); }
+  .big em { display: block; margin: 8px 0 0; }
+  .dep { gap: 14px 0; }
+  .row, .run .row, footer .row { grid-template-columns: minmax(46px, auto) 1fr auto; gap: 2px 10px; padding: 10px 0; }
+  .row .c3 { white-space: normal; text-align: right; }
+  .row .c4 { grid-column: 2 / -1; }
+  footer .row .c2 { grid-column: 2 / -1; }
+  .pax { grid-template-columns: 1fr; gap: 6px; }
+  .pax .pax-m { grid-column: 1; }
+  .run { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .pad { display: grid; }
+  .ov { padding: 12px 14px; gap: 5px; } /* keep the piste visible under the strip */
+  .sec-h { gap: 6px 12px; }
+}
+@supports (grid-template-columns: subgrid) {
+  @media (max-width: 760px) {
+    .rows, .run .rows { grid-template-columns: minmax(46px, auto) minmax(0, 1fr) auto; column-gap: 10px; }
+    footer .rows { grid-template-columns: minmax(46px, auto) 1fr; }
+  }
+}
+@media (max-width: 420px) {
+  body { font-size: 14px; }
+  .row .c2 { font-size: 13px; }
+  .clocks { gap: 8px; }
+}
+@media (hover: none) { .pad { display: grid; } }
+/* real pointers only: a finger has no hover, and iOS Safari would otherwise leave the last tapped pad button amber */
+@media (hover: hover) {
+  button.row:hover .c1, a.row:hover .c1, a.gate:hover .g1 { color: var(--amber); }
+  .bt:hover { border-color: var(--amber); color: var(--amber); }
+  .lnk:hover, footer .c2 a:hover { border-color: var(--amber); }
+  .tick:hover span { animation-play-state: paused; }
+}
+
+/* ── reduced motion: numbers still tick (they are content); nothing else moves ── */
+@media (prefers-reduced-motion: reduce) {
+  .tick { white-space: normal; }
+  .tick span { animation: none; display: block; will-change: auto; }
+  .flip, .shake, .snow i, .prompt i, .prompt[aria-expanded="true"] i { animation: none; }
+  .tan, .edge, .clk .k i, .lnk, .bt { transition: none; }
+}

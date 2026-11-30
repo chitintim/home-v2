@@ -1,0 +1,128 @@
+/* ═══ journey.css — layout of the v2 scenes (acts), their figures and their fallbacks.
+   Flat like the board: no gradients, no shadows, no radius, nothing here animates.
+   The pinned act only pins under html.pov-on (set by the inline head script, confirmed by journey.js as .pov-ready,
+   reverted to .no-pov after 3 s if the engine never reports in). Without it the board is a poster with a still figure. ═══ */
+
+/* svh where it exists, vh where it does not. A custom property holding an unsupported unit is only found invalid at
+   computed-value time (Safari <= 15.3), so the lengths below are built from --svh, which is switched inside @supports. */
+:root { --svh: 1vh; }
+@supports (height: 1svh) { :root { --svh: 1svh; } }
+
+/* the sticky stage needs a body that is not its own scroll container (html already clips x-overflow) */
+html.pov-on body { overflow-x: visible; }
+
+/* ── figure + box (contract §3) ── */
+.pov { display: block; margin: 0; min-width: 0; }
+.pov-box {
+  position: relative;
+  aspect-ratio: var(--ar, 4 / 3);
+  width: 100%;
+  overflow: hidden;
+  container-type: inline-size;
+  background: var(--ink);
+  border: 1px solid var(--rule-2);
+}
+.pov-cap { display: block; margin-top: 8px; text-wrap: balance; }
+.pov-cap .nb { white-space: nowrap; }
+
+/* ── the cockpit act: unpinned layout first (no JS / watchdog / print) ── */
+.act-pin { height: auto; }
+.stage { display: grid; gap: 14px clamp(24px, 4vw, 64px); align-items: center; }
+.stage-copy { min-width: 0; container-type: inline-size; }
+.stage .pov { max-width: 720px; width: 100%; }
+.stage .pov-box { width: 100%; }
+.stage .big { font-size: clamp(40px, 3.6vw, 88px); }
+.stage .big.long { font-size: clamp(36px, 3.3vw, 80px); }
+@supports (width: 1cqi) {
+  .stage .big { font-size: clamp(40px, 13cqi, 96px); }
+  .stage .big.long { font-size: clamp(36px, 12cqi, 88px); }
+}
+.stage .dep { padding-bottom: 14px; }
+@media (min-width: 900px) {
+  .stage { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .stage .pov { max-width: none; }
+}
+@media (min-width: 1200px) { /* the figure is the showpiece: about 64% of the row, DEP block keeps 360px and up */
+  .stage { grid-template-columns: minmax(0, 36fr) minmax(0, 64fr); }
+}
+@media (min-width: 1280px) { .stage { grid-template-columns: minmax(0, 33fr) minmax(0, 67fr); } }
+@media (max-width: 899.98px) {
+  .stage { grid-template-columns: minmax(0, 1fr); }
+  .stage .pov { order: -1; }
+  .stage .big { font-size: clamp(44px, 14.5vw, 64px); }
+  .stage .big.long { font-size: clamp(40px, 13vw, 58px); }
+}
+
+/* ── pinned (only with the engine on) ── */
+html.pov-on .act-pin { height: 300vh; height: calc(300 * var(--svh)); }
+html.pov-on .stage {
+  position: sticky; top: 0;
+  height: 100vh; height: 100svh;
+  padding: 12px 0;
+  overflow: hidden;
+  align-content: start;
+}
+html.pov-on .stage .pov { justify-self: center; }
+html.pov-on .stage .pov-box { width: min(100%, calc((100 * var(--svh) - var(--copy-h, 270px)) * 1200 / 900)); margin: 0 auto; }
+@media (max-width: 760px) { html.pov-on .act-pin { height: 260vh; height: calc(260 * var(--svh)); } }
+/* tall phones: hand the spare height to the gaps (top and figure-to-copy) instead of leaving the bottom third empty;
+   floors equal the old values, so short phones (568px and under) are unchanged */
+@media (max-width: 899.98px) and (min-height: 521px) {
+  html.pov-on .stage {
+    padding-top: clamp(12px, calc((100 * var(--svh) - 600px) * .3 + 12px), 64px);
+    row-gap: clamp(14px, calc((100 * var(--svh) - 600px) * .4 + 14px), 96px);
+  }
+}
+@media (min-width: 900px) {
+  html.pov-on .stage { align-content: center; align-items: center; }
+  html.pov-on .stage .pov { justify-self: end; width: 100%; }
+  html.pov-on .stage .pov-box { width: min(100%, calc((100 * var(--svh) - 120px) * 1200 / 900)); margin: 0 0 0 auto; }
+  /* the pinned act steps out of the 1280px container, evenly, up to 1640px (never closer than the gutter to the edge) */
+  html.pov-on .act-pin {
+    margin-left: calc((min(1640px, 100vw - 2 * var(--gut)) - min(1280px, 100vw) + 2 * var(--gut)) / -2);
+    margin-right: calc((min(1640px, 100vw - 2 * var(--gut)) - min(1280px, 100vw) + 2 * var(--gut)) / -2);
+  }
+}
+/* landscape phones: side by side again, sized by height */
+@media (max-height: 520px) and (min-width: 560px) {
+  html.pov-on .stage, .stage { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-content: center; align-items: center; }
+  .stage .pov { order: 0; max-width: none; }
+  html.pov-on .stage .pov { justify-self: end; width: 100%; }
+  html.pov-on .stage .pov-box { width: min(100%, calc((100 * var(--svh) - 64px) * 1200 / 900)); margin: 0 0 0 auto; }
+  .stage .big { font-size: clamp(32px, 4.5vw, 64px); }
+  .stage .big.long { font-size: clamp(30px, 4.2vw, 58px); }
+  html.pov-on .act-pin { margin-left: 0; margin-right: 0; }
+}
+@supports (width: 1cqi) {
+  @media (max-height: 520px) and (min-width: 560px) {
+    .stage .big { font-size: clamp(32px, 13cqi, 64px); }
+    .stage .big.long { font-size: clamp(30px, 12cqi, 58px); }
+  }
+}
+
+/* ── an act that threw (data-pov-failed) or whose module never loaded (data-pov-off): no live-looking dead controls,
+   and a failed cockpit stops pinning (it would be two screens of a still picture) ── */
+.act[data-pov-failed] .scene button, .act[data-pov-failed] .scene [role="slider"], .act[data-pov-failed] .scene [tabindex],
+.act[data-pov-off] .scene button, .act[data-pov-off] .scene [role="slider"], .act[data-pov-off] .scene [tabindex] { display: none; }
+html.pov-on .act-pin[data-pov-failed], html.pov-on .act-pin[data-pov-off] { height: auto; margin-left: 0; margin-right: 0; }
+html.pov-on .act-pin[data-pov-failed] .stage, html.pov-on .act-pin[data-pov-off] .stage { position: static; height: auto; overflow: visible; padding: 0; }
+html.pov-on .act-pin[data-pov-failed] .stage .pov-box, html.pov-on .act-pin[data-pov-off] .stage .pov-box { width: 100%; margin: 0; }
+
+/* ── interludes: in flow, full container width, nothing pinned ── */
+.act-pass { margin: clamp(40px, 7vh, 88px) 0; }
+.act-pass .pov, .act-pass .pov-box { width: 100%; }
+
+/* ── print: the board on white, figures left out, nothing pinned or clipped ── */
+@media print {
+  :root { --bg: #fff; --flap: #fff; --text: #000; --dim: #333; --rule: #999; --rule-2: #666; --amber: #7a4b00; --green: #0a6b2c; --red: #a30000; --blue: #004a99; }
+  html.pov-on .act-pin, .act-pin { height: auto !important; margin-left: 0 !important; margin-right: 0 !important; }
+  html.pov-on .stage, .stage { position: static !important; height: auto !important; overflow: visible !important; display: block; }
+  .pov, .act-pass { display: none !important; }
+  .tick span { animation: none; }
+}
+
+/* ── forced colours: keep the frame ── */
+@media (forced-colors: active) {
+  .pov-box { border: 1px solid CanvasText; forced-color-adjust: none; }
+  .dep { border-bottom-color: CanvasText; }
+}

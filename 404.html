@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>404 — Page not found (kill me)</title>
+<meta name="description" content="The page you wanted has been cancelled. Here is a slide about it, because Tim makes slides for a living.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#082747">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Caveat is the red pen. Non-blocking: if it never arrives, the scrawl is in whatever cursive the device has. Still rude. -->
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap" rel="stylesheet"></noscript>
+<style>
+/* 404 = one slide from TimLam_PersonalSite_FINAL_v7 (2).pptx. Self-contained on purpose: a 404 must not depend on
+   anything else being where you expect it, which is rather the point of a 404. Claude did 90% of this too. */
+:root{
+  --canvas:#082747; --chrome:#0c335c; --chrome-ink:#ece9e2; --slide:#fff; --ink:#04162a; --navy:#04162a; --blue:#0b4f8a;
+  --grey:#6b7280; --line:#d9dde3; --fill:#eef2f7; --pen:#d62828;
+  --bg:#082747; --flap:#0c335c; --rule:#17456f; --rule-2:#2a5d8f; --text:#ece9e2; --dim:#9db8d2; --amber:#ffb000; --red:#ff6b6b;
+  --mono:ui-monospace,Menlo,Consolas,"Liberation Mono",monospace;
+  --hand:"Caveat","Bradley Hand","Segoe Print","Comic Sans MS",cursive;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--canvas);color-scheme:dark;overflow-x:hidden}
+body{background:var(--canvas);color:var(--ink);font:15px/1.5 Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;min-height:100svh;overflow-x:hidden;display:flex;flex-direction:column}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+
+/* ── app chrome ── */
+.bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:12px;padding:9px max(16px,env(safe-area-inset-right)) 9px max(16px,env(safe-area-inset-left));background:var(--chrome);color:var(--chrome-ink);font:13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;border-bottom:1px solid var(--rule-2)}
+.bar .file{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .file b{color:#fff;font-weight:600}
+.bar .file span{color:var(--dim)}
+.bar .pos{white-space:nowrap;color:var(--dim);font-variant-numeric:tabular-nums}
+.status{margin-top:auto;display:flex;flex-wrap:wrap;gap:4px 18px;padding:7px max(16px,env(safe-area-inset-right)) max(7px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:var(--chrome);color:var(--dim);font:12px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;border-top:1px solid var(--rule-2);position:relative;z-index:3}
+.status b{font-weight:500;color:var(--chrome-ink)}
+
+/* ── the slide ── */
+main{padding:28px 16px 40px;width:100%}
+.slide{position:relative;z-index:2;width:100%;max-width:1080px;margin:0 auto;min-width:0;background:var(--slide);padding:32px 44px 20px}
+.trk{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font:700 11px/1.3 Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin-bottom:16px}
+.trk .no{color:var(--pen)}
+.trk small{font-weight:400;color:var(--grey);letter-spacing:0;text-transform:none}
+.at{font:400 clamp(20px,2.6vw,30px)/1.25 Georgia,"Times New Roman",serif;color:var(--navy);margin:0 0 18px;text-wrap:balance;border-bottom:2px solid var(--navy);padding-bottom:14px}
+.body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 40px;align-items:start}
+.body ul{padding-left:18px}
+.body li{margin-bottom:9px}
+.body li::marker{color:var(--blue)}
+.body li b{font-weight:700;color:var(--navy)}
+.exhibit{overflow:hidden;background:var(--bg);color:var(--text);border:1px solid var(--rule-2);padding:14px 16px 12px;font-family:var(--mono);font-variant-numeric:tabular-nums;min-width:0}
+.exhibit .k{display:block;font-size:11px;color:var(--dim);letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px}
+.exhibit .big{display:block;font-size:clamp(38px,5.4vw,64px);font-weight:600;line-height:.95;letter-spacing:-.03em;color:var(--amber);white-space:nowrap}
+.exhibit .big em{font-style:normal;font-size:.28em;letter-spacing:.1em;color:var(--text);font-weight:400;margin-left:.5em}
+.exhibit .st{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11px;letter-spacing:.08em;text-transform:uppercase;border-top:1px solid var(--rule);margin-top:12px;padding-top:9px}
+.exhibit .st b{color:var(--red);font-weight:600}
+.exhibit .st span{color:var(--dim)}
+.cap{grid-column:1/-1;font-size:11px;color:var(--grey);margin-top:-14px}
+.pen{margin-top:26px;transform:rotate(-2.5deg);transform-origin:left center;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;width:max-content;max-width:100%;font:600 clamp(24px,3vw,32px)/1.1 var(--hand);color:var(--pen)}
+.pen a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:6px 20px;color:var(--pen);text-decoration:none;font:inherit;font-size:.95em;line-height:1;border:2.5px solid var(--pen);border-radius:50% 45% 55% 40%/55% 40% 60% 45%;transform:rotate(2deg)}
+.pen a:hover,.pen a:focus-visible{background:rgba(214,40,40,.08)}
+.sfoot{display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;font-size:11px;color:var(--grey);border-top:1px solid var(--line);padding-top:10px;margin-top:26px}
+.sfoot a{color:var(--blue)}
+
+/* ── the easter egg: it snows on the deck. It has never rained. ── */
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4}
+.snow i{position:absolute;top:-4vh;font-style:normal;color:var(--dim);animation:fall linear forwards;opacity:.9}
+@keyframes fall{to{transform:translateY(110vh)}}
+
+/* ── phone: the slide becomes a portrait card ── */
+@media (max-width:760px){
+  main{padding:16px 12px 28px}
+  .slide{padding:22px 20px 16px}
+  .body{grid-template-columns:minmax(0,1fr);gap:18px}
+  .cap{margin-top:-8px}
+  .exhibit .big{font-size:clamp(34px,10.5vw,44px)}
+  .pen{width:100%;transform:rotate(-1.5deg);gap:10px}
+  .pen a{min-height:48px;padding:8px 28px;margin-left:6px}
+  .bar .pos{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .snow{display:none}
+}
+</style>
+</head>
+<body>
+<div class="bar" role="banner">
+  <div class="file"><b>TimLam_PersonalSite_FINAL_v7 (2).pptx</b> <span>— AutoSave: off (obviously)</span></div>
+  <div class="pos">Slide 1 of 1</div>
+</div>
+
+<main id="main">
+  <article class="slide" aria-labelledby="at">
+    <p class="trk"><span>404 · Page not found · <span class="no">Cancelled</span></span><small>Prepared for: whoever typed that URL</small></p>
+    <h1 class="at" id="at">Despite significant navigation effort, the requested page remains a going concern only in your imagination</h1>
+    <div class="body">
+      <ul>
+        <li><b>Root cause:</b> Tim moved it, or never made it. Investigation ongoing (it isn't).</li>
+        <li><b>Impact:</b> none, honestly.</li>
+        <li><b>Mitigation:</b> see below.</li>
+        <li><b>Owner:</b> Claude (90%), Tim (10%, mostly typos).</li>
+      </ul>
+      <div class="exhibit" aria-label="Exhibit 1: seconds you have been lost, live">
+        <span class="k">Exhibit 1 · Seconds you have been lost · live</span>
+        <span class="big"><span id="lost">404.000000</span><em>s</em></span>
+        <div class="st"><b>Still lost</b><span>Please do not present this live</span></div>
+      </div>
+      <p class="cap">Source: the clock on your device. Methodology: it counts up. Confidence: high, for once.</p>
+    </div>
+    <p class="pen" aria-label="Reviewer comment in red pen: no this is way too corporate, fix it">no this is way too corporate → <a href="/">fix it</a></p>
+    <p class="sfoot"><span>Source: trust me · Alternative routes: <a href="/">home</a>, <a href="https://github.com/chitintim" rel="noopener noreferrer">GitHub</a></span><span>Confidential — it isn't · ∞ / ∞</span></p>
+  </article>
+</main>
+
+<div class="status" role="contentinfo"><b>Slide 1 of 1</b><span>English (United Kingdom)</span><span>Accessibility: Investigate</span><span>Notes: none (as usual)</span><span>Zoom: 404%</span></div>
+<div class="snow" id="snow" aria-hidden="true"></div>
+
+<script>
+// The only JS on this page: a number going up, and some snow. If it breaks, refresh the page.
+(function(){
+  var el=document.getElementById('lost'), t0=performance.now(), tm=null;
+  function tick(){ el.textContent=(404+(performance.now()-t0)/1000).toFixed(6); }
+  function go(){ if(tm===null){ tick(); tm=setInterval(tick,100); } }
+  function halt(){ if(tm!==null){ clearInterval(tm); tm=null; } }
+  document.addEventListener('visibilitychange',function(){ document.hidden?halt():go(); });
+  go();
+
+  // It snows on the deck. Reduced motion → it does not (the number still counts; numbers are content).
+  var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches, snow=document.getElementById('snow');
+  if(rm||!snow) return;
+  var frag=document.createDocumentFragment();
+  for(var i=0;i<70;i++){
+    var f=document.createElement('i'); f.textContent='❄';
+    f.style.left=(Math.random()*100)+'vw';
+    f.style.fontSize=(10+Math.random()*12)+'px';
+    f.style.animationDuration=(6+Math.random()*5)+'s';
+    f.style.animationDelay=(Math.random()*3)+'s';
+    frag.appendChild(f);
+  }
+  snow.appendChild(frag);
+  setTimeout(function(){ snow.textContent=''; },14500);
+})();
+</script>
+</body>
+</html>

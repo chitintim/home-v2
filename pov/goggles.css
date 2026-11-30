@@ -1,0 +1,208 @@
+/* GOGGLES: ski-goggle point of view, in-flow interlude (data-mode="pass").
+ *
+ * PLATE PLACEMENT (the asset brief depends on this)
+ *   Both plates are 2000x1000 (2:1), the same ratio as the box (--ar 1200/600).
+ *   .gg-plates is the box enlarged to 108% x 108% with its top-left at (-4%, -4%) of the box, so each
+ *   plate is drawn at 108% of box width and height, offset -4% / -4%. Scale then runs 1.00 -> 1.10 about
+ *   the point (50%, 40%) of that layer, with a pan of at most +/-0.8% of the layer, so no edge ever
+ *   shows inside the lens (the lens starts 5.8% in from the left/right and 8.3% in from top/bottom).
+ *   Horizon / vanishing point assumed at 38% down the plate for the summit (1) and 40% down for the
+ *   trees (2), both centred horizontally. In box terms that is about 37% and 39% down at zoom 1.00.
+ *   Keep the piste centred horizontally.
+ *
+ *   WHAT IS ALWAYS VISIBLE (as % of the PLATE; plate % = (box % + 4) / 108 at zoom 1.00):
+ *     Lens window: x 9% - 91%, y 11% - 89% of the plate.
+ *     Always-hidden / calm region (ski bodies with their carve sway, plus the nose-notch cut-out and the
+ *     snow band): the two ski strips plate x 33% - 42% and x 58% - 67% (box x 31% - 41% and 59% - 69%, with the
+ *     carve sway), from plate y 60% down (the shovel tips reach box y 61%); plate y 84% - 89% is the snow band once it snows. Keep those
+ *     strips calm snow or shadow, no detail. The middle x 42% - 58% is only cut by the nose notch
+ *     (plate y > 80%). The glove sweeps the bottom of the lens only for half a second on a wipe.
+ *       - always-visible region, safe for anything that must read: plate x 12% - 88%, y 13% - 55%
+ *         (and x 42% - 58% down to y 80%);
+ *       - the zoom (up to 1.10 about plate y 40%) crops about 4% more off every side by p = 0.8.
+ *     The side strap tabs and pole tips were removed (nothing is drawn outside the lens now).
+ *
+ *   NUDGE VARIABLES (set on .scene-goggles, or inline on the scene, if the real art sits a touch off):
+ *     --gg-h1, --gg-h2   vertical offset of plate 1 (summit) / plate 2 (trees), default 0%, as a
+ *                        percentage of the plate layer height (positive moves the picture DOWN).
+ *                        Safe range +/-3%; beyond that the 4% bleed can run out at the top or bottom.
+ *     (golf.css has --gf-h1, the golf plate's object-position y.)
+ *
+ * LENS CLIP: one outline, 1200x600 user units (see the d attribute in the fragment; the clipPath path
+ * is that d scaled by 1/1200, 1/600 under clipPathUnits="objectBoundingBox", so it scales with the box).
+ * The reference is declared twice on purpose: inline on .gg-lens in the fragment (a fragment-only url()
+ * in an inline style can never be resolved against the stylesheet URL, which some engines do) and here.
+ *
+ * SVG MOVING PARTS: each is a <g> drawn around its own local origin, inside a parent <g transform=
+ * "translate(pivot)"> where it needs a pivot, moved by ONE transform function list with
+ * transform-box: view-box and transform-origin: 0 0. No fill-box, no % origins and no individual
+ * rotate / translate / scale properties on SVG elements (WebKit is unreliable with all three).
+ *
+ * SMALL BOXES: sizes are tuned with a container query. Engines without container queries (Safari < 16)
+ * get the same values from a viewport media query inside @supports not (container-type: inline-size).
+ * Every part meant to be seen is >= 2 CSS px at a 288 px wide box (stroke units x 0.24).
+ */
+.scene-goggles {
+  --gg-fade: 0;      /* summit -> trees cross-fade (opacity of the trees plate) */
+  --gg-zoom: 1;
+  --gg-px: 0;        /* plate pan, % of the plate layer */
+  --gg-py: 0;
+  --gg-tc: .18;      /* cool (marine) tint opacity */
+  --gg-tw: 0;        /* warm (amber) tint opacity */
+  --gg-snow: 0;      /* 0..1 snow on the lens */
+  --gg-carve: 0;     /* -1..1 carving sway */
+  --gg-gx: -500;     /* glove position in user units; off-lens by default */
+  --gg-gy: 300;
+  --gg-gr: 0;        /* glove rotation, degrees */
+  --gg-h1: 0%;       /* nudge: vertical offset of plate 1, % of the plate layer height (safe +/-3%) */
+  --gg-h2: 0%;       /* nudge: same for plate 2 */
+  position: absolute;
+  inset: 0;
+  background: var(--ink, #04162a);
+}
+.scene-goggles .gg-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+
+/* everything inside the lens is clipped by the one lens outline */
+.scene-goggles .gg-lens {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--marine, #0b4f8a);
+  -webkit-clip-path: url(#gg-lens);
+  clip-path: url(#gg-lens);   /* also inline in the fragment, see the header comment */
+}
+.scene-goggles .gg-plates {
+  position: absolute;
+  left: -4%; top: -4%;
+  width: 108%; height: 108%;
+  transform-origin: 50% 40%;
+  transform: translate(calc(var(--gg-px) * 1%), calc(var(--gg-py) * 1%)) scale(var(--gg-zoom));
+  background: var(--flap, #0c335c);   /* flat colour until a lazy plate has loaded: never a blank lens */
+  will-change: transform;
+}
+.scene-goggles .gg-plate {
+  position: absolute;
+  inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+  max-width: none;
+}
+.scene-goggles .gg-plate-1 { transform: translateY(var(--gg-h1, 0%)); }
+.scene-goggles .gg-plate-2 { opacity: var(--gg-fade); transform: translateY(var(--gg-h2, 0%)); }
+
+.scene-goggles .gg-tint { position: absolute; inset: 0; pointer-events: none; }
+.scene-goggles .gg-tint-cool { background: var(--marine, #0b4f8a); opacity: var(--gg-tc); }
+.scene-goggles .gg-tint-warm { background: var(--amber, #ffb000); opacity: var(--gg-tw); }
+
+.scene-goggles .gg-inner {
+  position: absolute;
+  inset: 0;
+  width: 100%; height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+/* snow on the lens: each bit has a threshold --t on the snow variable */
+.scene-goggles .gg-sb {
+  --k: clamp(0, calc((var(--gg-snow) - var(--t)) * 6), 1);
+  opacity: calc(var(--k) * .9);
+  transform: scale(calc(.4 + .6 * var(--k)));
+  transform-box: view-box;        /* each snow bit is drawn around its own local origin, see the fragment */
+  transform-origin: 0 0;
+  fill: var(--text, #ece9e2);
+}
+.scene-goggles .gg-band {
+  --k: clamp(0, calc(var(--gg-snow) * 4), 1);
+  transform: scale(1, calc(.15 + .85 * var(--k)));   /* the band's local origin is its bottom edge (y = 600) */
+}
+.scene-goggles .gg-flakewrap { fill: none; }
+.scene-goggles .gg-flake-line { stroke: var(--text, #ece9e2); stroke-width: 5; stroke-linecap: round; fill: none; }
+.scene-goggles .gg-flake-dot { fill: var(--text, #ece9e2); }
+
+/* skis, seen from above by the skier: two long narrow bodies rising from below the lens (feet at y 650,
+   outside the lens clip) to a rounded shovel tip at about y 365 (61% of the box). Each is drawn around its
+   foot (local origin); the sway is a pure function of --gg-carve and moves the tips by at most ~37 units. */
+.scene-goggles .gg-ski {
+  transform: translate(calc(var(--gg-carve) * 12px), 0) rotate(calc(var(--gg-carve) * 5deg));
+  transform-box: view-box;        /* local origin = the ski's foot, set by the parent <g transform> */
+  transform-origin: 0 0;
+}
+.scene-goggles .gg-ski-body { fill: var(--red, #ff6b6b); stroke: var(--ink, #04162a); stroke-width: 6; stroke-linejoin: round; }
+.scene-goggles .gg-ski-line { fill: none; stroke: var(--ink, #04162a); stroke-width: 3; stroke-linecap: round; opacity: .55; }
+.scene-goggles .gg-ski-shovel { fill: none; stroke: var(--ink, #04162a); stroke-width: 4; stroke-linecap: round; }
+.scene-goggles .gg-ski-hi { fill: none; stroke: var(--text, #ece9e2); stroke-width: 4; stroke-linecap: round; opacity: .55; }
+
+/* glove: off-lens by default, JS sweeps it across */
+.scene-goggles .gg-glove {
+  transform: translate(calc(var(--gg-gx) * 1px), calc(var(--gg-gy) * 1px)) rotate(calc(var(--gg-gr) * 1deg));
+  transform-box: view-box;
+  transform-origin: 0 0;          /* the glove is drawn around its own origin */
+}
+.scene-goggles .gg-glove-body { fill: var(--ink, #04162a); stroke: var(--flap, #0c335c); stroke-width: 4; stroke-linejoin: round; }
+.scene-goggles .gg-glove-cuff { fill: none; stroke: var(--tint, #8cc4f2); stroke-width: 6; stroke-linecap: round; }
+.scene-goggles .gg-glove-seam { fill: none; stroke: var(--flap, #0c335c); stroke-width: 4; stroke-linecap: round; }
+
+/* surround and rim (above the clipped lens); the side strap tabs were removed */
+.scene-goggles .gg-art {
+  position: absolute;
+  inset: 0;
+  width: 100%; height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.scene-goggles .gg-foam { fill: none; stroke: var(--flap, #0c335c); stroke-width: 3; }
+.scene-goggles .gg-rim-ink { fill: none; stroke: var(--ink, #04162a); stroke-width: 18; stroke-linejoin: round; }
+.scene-goggles .gg-rim-tint { fill: none; stroke: var(--tint, #8cc4f2); stroke-width: 2.5; opacity: .75; }
+
+/* the wipe control: transparent, over the lens area. It is a SIBLING of .gg-lens (not inside the clipped
+   element), so its focus ring is never clipped; the ring sits 2px outside the lens outline, over the
+   rim, and the .pov-box has 5.8% of free space on each side of the lens for it. Vertical touch scrolling
+   passes through (touch-action: manipulation allows pan and pinch; only double-tap zoom is removed) and
+   the script adds no touch or wheel listeners at all. */
+.scene-goggles .gg-wipe {
+  position: absolute;
+  left: calc(70 * 100% / 1200);
+  top: calc(50 * 100% / 600);
+  width: calc(1060 * 100% / 1200);
+  height: calc(500 * 100% / 600);
+  min-width: 44px; min-height: 44px;
+  margin: 0; padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.scene-goggles .gg-wipe:focus-visible { outline: 2px solid var(--amber, #ffb000); outline-offset: 2px; }
+html:not(.pov-ready) .scene-goggles .gg-wipe,
+[data-pov-failed] .scene-goggles .gg-wipe,
+[data-pov-off] .scene-goggles .gg-wipe { display: none; }
+@media (forced-colors: active) {
+  .scene-goggles .gg-wipe:focus-visible { outline-color: Highlight; }
+}
+
+/* narrow boxes (under 420px): heavier strokes, skis lose their centre line and highlight. At a 288px box one user unit is 0.24px, so
+   every stroke that must be seen is >= 9 units (>= 2.1px). */
+@container (max-width: 419px) {
+  .scene-goggles .gg-ski-line, .scene-goggles .gg-ski-hi { display: none; }
+  .scene-goggles .gg-rim-ink { stroke-width: 30; }
+  .scene-goggles .gg-rim-tint { stroke-width: 9; }
+  .scene-goggles .gg-ski-body { stroke-width: 10; }
+  .scene-goggles .gg-ski-shovel { stroke-width: 9; }
+  .scene-goggles .gg-flake-line { stroke-width: 9; }
+  .scene-goggles .gg-foam { stroke-width: 9; }
+}
+/* the same, for engines without container queries (boxes are viewport minus gutters, so about 470px) */
+@supports not (container-type: inline-size) {
+  @media (max-width: 470px) {
+    .scene-goggles .gg-ski-line, .scene-goggles .gg-ski-hi { display: none; }
+    .scene-goggles .gg-rim-ink { stroke-width: 30; }
+    .scene-goggles .gg-rim-tint { stroke-width: 9; }
+    .scene-goggles .gg-ski-body { stroke-width: 10; }
+    .scene-goggles .gg-ski-shovel { stroke-width: 9; }
+    .scene-goggles .gg-flake-line { stroke-width: 9; }
+    .scene-goggles .gg-foam { stroke-width: 9; }
+  }
+}
