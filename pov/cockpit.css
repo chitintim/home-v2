@@ -1,30 +1,39 @@
 /* COCKPIT (left seat, PA-28): the cabin is a GENERATED ink-line drawing (assets/cockpit/interior.webp, transparent glass) with the live vector
    instruments, the throttle/mixture levers and a generated yoke (assets/cockpit/yoke.webp) layered on top. Everything is scoped under .scene-cockpit.
 
-   LAYERS, bottom to top: .ck-plates (scenery, clipped to the windscreen region) | .ck-prop + .ck-blades | img.ck-interior | svg.ck-art | img.ck-yoke-img | grips.
+   CAMERA: see .ck-cam below. LAYERS (all inside .ck-cam), bottom to top: .ck-plates (scenery, clipped to the windscreen region) | .ck-prop + .ck-blades | img.ck-interior | svg.ck-art | img.ck-yoke-img | grips.
 
    THE STRAIGHT-AHEAD POINT (runway vanishing point, plate zoom origin, bank pivot) lives in ONE place: --ck-vp-x / --ck-vp-y below, fractions of the 4:3 box.
-   The plate wrapper (.ck-wrap, 130% of the box wide, 16:9, so 97.5% tall) is centred on it, every plate has its horizon at 50% of its height and is zoomed about
+   The plate wrapper (.ck-wrap, 160% of the box wide, 16:9, so 120% tall) is centred on it, every plate has its horizon at 50% of its height and is zoomed about
    its own centre, and the world SVG in the fragment is drawn with the vanishing point at its origin (0,0). Retune the two numbers and nothing else moves.
    (pov/cockpit.js mirrors them in K.vp for documentation only.)
-   COVERAGE: wrapper = x vp-.65w .. vp+.65w, y vp-.4875h .. vp+.4875h of the box (x -.275..1.025, y -.1275 to .8475 at the defaults). Both windscreen panes
-   stay inside it for every p and bank -20..+20 (world rotation <= 12 deg, pitch shift <= 9.2% of the wrapper height); see the report.
+   COVERAGE: wrapper = 180% x 135% of the scene (2160 x 1215 units, 16:9), centred on the vanishing point (x -.525..1.275, y -.315..1.035). The two windscreen panes AND the
+   two side windows stay inside it for every p, total bank scripted + yoke clamped to +-25 deg (world rotation <= 15), pitch shift <= 82 units and the world slide
+   (<= .238 scene widths): worst margin +42.4 units. The world SVG's viewBox is the wrapper in scene units: -1080 -607.5 2160 1215. Plates are 3200 x 1800.
 
    PLATE NUDGES: --ck-h1..--ck-h4, vertical offset of each plate inside the wrapper as % of the plate height (POSITIVE MOVES THE IMAGE DOWN), default 0%.
    PLATE ZOOM (fly INTO the scene): --ck-z1..--ck-z4, set by the module (1 = none), scaling about the plate centre = the vanishing point.
    PLATE FILTER: --ck-plate-filter, default none (the plates are pale ink-line art now).
 
    INSTRUMENTS: each live instrument and static extra is <g transform="translate(cx cy) scale(s)" style="--s:s">; the face circle has radius 43.5 local units and
-   43.5 * s = 0.93 * the slot radius. Strokes are specified in USER UNITS by --ck-u (>= 1.25 CSS px at every box width) and divided by --s locally (--w).
+   43.5 * s = 0.92 * the slot radius of the generated drawing (0.885 for the attitude indicator, whose slot is flattened at the bottom by its knob). Strokes are specified in USER UNITS by --ck-u (>= 1.25 CSS px at every box width) and divided by --s locally (--w).
    SVG MOVING PARTS: each is a <g> drawn about its own origin (0,0) inside the instrument group; CSS only rotates/translates it (transform-box: view-box; origin 0 0). */
 
+/* The root fills the (5:6, portrait) figure box. All layers and both grips live in .ck-cam, the scene's own 4:3 coordinate system (every percentage and the 1200 x 900
+   art below are fractions of THAT), 188.68% of the box wide. One CSS transform is the camera: focused (--ck-cam-s 1) the box shows scene x .07-.60, y .13-.978 (the
+   left pane, the six-pack, the yoke on its shaft, the throttle quadrant); after touchdown it pulls back (s .53) to the whole cockpit, flush with the box width and centred
+   vertically on the page paper. The box (overflow hidden) does the cropping. */
 .scene-cockpit {
   position: absolute; inset: 0;
-  background: #eef2f6;                 /* pale sky tint behind the side windows */
+  --ck-cam-s: 1; --ck-cam-x: -0.07; --ck-cam-y: -0.13; --ck-slide: 0; --ck-wisp-o: 0;
   /* the straight-ahead point, fractions of the box (pilot sits left of the aircraft centreline) */
   --ck-vp-x: 0.375; --ck-vp-y: 0.36;
-  /* generated yoke: pivot (hub) at 50% / 64% of the image sits on the shaft collar; width as a fraction of the box width */
-  --ck-col-x: 0.372; --ck-col-y: 0.866; --ck-yw: 0.26;
+  /* generated yoke: its hub (the rotation pivot, 50% / 64.02% of the image) sits BELOW the pilot's shaft collar (the round boxed knob at .304, .813 of the
+     drawing): seen from the seat the yoke is nearer than the panel. The code-drawn shaft (.ck-shaft in the fragment) joins the collar to the hub.
+     --ck-col-x / --ck-col-y are the HUB; --ck-yw is the yoke width as a fraction of the box width. */
+  --ck-col-x: 0.304; --ck-col-y: 0.888; --ck-yw: 0.22;
+  /* throttle lever column (x of the lever, fraction of the box) and the knob centre at idle (viewBox y of 900) */
+  --ck-thr-x: 0.49833; --ck-thr-y0: 842;
   /* hero pose = Alps cruise (p ~ 0.57). JS only overrides these. */
   --ck-p1: 0; --ck-p2: 0; --ck-p3: 1; --ck-p4: 0;
   --ck-z1: 1; --ck-z2: 1; --ck-z3: 1.175; --ck-z4: 1;   /* z3 = story(0.57) */
@@ -49,21 +58,30 @@
   --ck-plate-filter: none;
   --ck-u: 1.6;               /* thinnest stroke, in viewBox user units (see the small-box tiers at the end) */
   /* drawing palette */
-  --ck-ink: #393c48; --ck-f0: #fefffe; --ck-f1: #f0f1f1; --ck-f2: #d7d7dc; --ck-f3: #cecdd3; --ck-f4: #c3c3c9; --ck-slate: #5d6b78;
+  --ck-ink: #393c48; --ck-f0: #f8f8f6; --ck-f1: #f0f1f1; --ck-f2: #d7d7dc; --ck-f3: #cecdd3; --ck-f4: #c3c3c9; --ck-slate: #5d6b78;
   --ck-mar: var(--marine, #0b4f8a); --ck-red: var(--bad, #a5352a);
   color: var(--ck-ink);
 }
+.scene-cockpit .ck-cam {
+  position: absolute; left: 0; top: 0; width: 188.68%; aspect-ratio: 4 / 3; overflow: hidden;
+  background: #eef2f6;                 /* pale sky tint: only a fallback until the images load */
+  transform-origin: 0 0;
+  transform: translate(calc(var(--ck-cam-x) * 100%), calc(var(--ck-cam-y) * 100%)) scale(var(--ck-cam-s));
+}
 
 /* ── world: plates + code-drawn overlays, shown only behind the windscreen region (the side windows keep the pale background) ── */
-.scene-cockpit .ck-plates { position: absolute; inset: 0; clip-path: polygon(6% 6%, 94% 6%, 94% 62%, 6% 62%); }
+/* the world shows through the windscreen panes AND the two side windows (x 0-.064 and .936-1, y .229-.717 of the box); everything else of the drawing is opaque, the clip only keeps the world above y .72 */
+.scene-cockpit .ck-plates { position: absolute; inset: 0; clip-path: inset(0 0 28% 0); }
 .scene-cockpit .ck-wrap {
-  position: absolute; width: 130%; height: 97.5%;
-  left: calc(var(--ck-vp-x) * 100% - 65%); top: calc(var(--ck-vp-y) * 100% - 48.75%);
+  position: absolute; width: 180%; height: 135%;
+  left: calc(var(--ck-vp-x) * 100% - 90%); top: calc(var(--ck-vp-y) * 100% - 67.5%);
   transform-origin: 50% 50%;
   rotate: calc(var(--ck-wrap-rot) * 1deg);
   translate: 0 calc(var(--ck-dy) * 1%);
   will-change: transform;
 }
+/* the world slides sideways inside the rotating wrapper (turns), and breathes (ambient, 14 s, +1.5% at most) */
+.scene-cockpit .ck-slide { position: absolute; inset: 0; translate: calc(var(--ck-slide) * 1%) 0; transform-origin: 50% 50%; animation: ck-breathe 14s ease-in-out infinite alternate; will-change: transform; }
 .scene-cockpit .ck-plate { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transform-origin: 50% 50%; filter: var(--ck-plate-filter); }
 .scene-cockpit .ck-plate[data-plate="airfield"] { translate: 0 var(--ck-h1); scale: var(--ck-z1); }
 .scene-cockpit .ck-plate[data-plate="london"]   { translate: 0 var(--ck-h2); scale: var(--ck-z2); }
@@ -86,29 +104,34 @@
 .scene-cockpit .ck-runway, .scene-cockpit .ck-cloud, .scene-cockpit .ck-hand, .scene-cockpit .ck-ai-roll, .scene-cockpit .ck-ai-pitch,
 .scene-cockpit .ck-dg-card, .scene-cockpit .ck-tc-plane, .scene-cockpit .ck-thr-lever,
 .scene-cockpit .ck-veil-a, .scene-cockpit .ck-veil-b { transform-box: view-box; transform-origin: 0 0; }
-.scene-cockpit .ck-runway { opacity: var(--ck-rw-o); transform: translate(0, calc(var(--ck-rw-dy) * 1px)) scale(var(--ck-rw-s)); }
-.scene-cockpit .ck-rw-surface { fill: #8b9198; stroke: var(--ck-ink); stroke-width: 1.6px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.scene-cockpit .ck-rw-edge, .scene-cockpit .ck-dash, .scene-cockpit .ck-pk { fill: #fefffe; }
-.scene-cockpit .ck-cloud { fill: #fefffe; stroke: #c3c3c9; stroke-width: 3.6px; stroke-linejoin: round; opacity: var(--ck-clo); --k: 3;
+/* the runway is pale paper tarmac with hairline ink lines. Its SHAPE (edge slope, near and far end) is a pure function of --ck-rw-s, rewritten by the
+   module as polygon points (a wide ground-roll wedge that blends into a narrow far trapezoid on final); CSS only fades it and drops it away in the climb. */
+.scene-cockpit .ck-runway { opacity: var(--ck-rw-o); transform: translate(0, calc(var(--ck-rw-dy) * 1px)); }
+.scene-cockpit .ck-rw-surface { fill: #dfe2e6; stroke: none; }
+.scene-cockpit .ck-rw-edge { fill: none; stroke: var(--ck-ink); stroke-width: 1.2px; stroke-opacity: .75; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.scene-cockpit .ck-dash, .scene-cockpit .ck-pk { fill: #fefffe; stroke: var(--ck-ink); stroke-width: .9px; stroke-opacity: .6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.scene-cockpit .ck-cloud { fill: #fefffe; stroke: #c3c3c9; stroke-width: 1.4px; vector-effect: non-scaling-stroke; stroke-linejoin: round; opacity: var(--ck-clo); --k: 3;
   transform: scale(calc(0.25 + var(--ck-cl) * var(--k))); }
-.scene-cockpit .ck-cloud-b { --k: 2.5; }
+.scene-cockpit .ck-cloud-b { --k: 2.5; fill: #eef0f2; }
 .scene-cockpit .ck-cloud-c { --k: 3.6; }
 .scene-cockpit .ck-veil { fill: #fefffe; opacity: var(--ck-veil); }
 /* veil line art: flat, no blur. Lobes and contour lines drift (opposite ways) with --ck-vd, a pure function of p inside each cloud */
 .scene-cockpit .ck-veil-art { opacity: var(--ck-veil); }
 .scene-cockpit .ck-veil-a { transform: translate(calc(var(--ck-vd) * 1px), 0); }
 .scene-cockpit .ck-veil-b { transform: translate(calc(var(--ck-vd) * -1px), 0); }
-.scene-cockpit .ck-vl-t { fill: #fefffe; stroke: #c3c3c9; stroke-width: 3.6px; stroke-linejoin: round; }
-.scene-cockpit .ck-vl-g { fill: #eef0f2; stroke: #c3c3c9; stroke-width: 3.6px; stroke-linejoin: round; }
-.scene-cockpit .ck-vc { fill: none; stroke: #c3c3c9; stroke-width: 3.6px; stroke-linecap: round; }
+.scene-cockpit .ck-vl-t { fill: #fefffe; stroke: #c3c3c9; stroke-width: 1.4px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.scene-cockpit .ck-vl-g { fill: #eef0f2; stroke: #c3c3c9; stroke-width: 1.4px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.scene-cockpit .ck-vc { fill: none; stroke: #c3c3c9; stroke-width: 1.4px; vector-effect: non-scaling-stroke; stroke-linecap: round; }
 
-/* propeller: a faint disc (and, when stopped, the blades) BEHIND the glass, centred on the aircraft centreline (x .5, y .5; rx .20, ry .085 of the box);
-   only the arc above the glareshield shows through the transparent windscreen */
-.scene-cockpit .ck-prop, .scene-cockpit .ck-blades { position: absolute; left: 30%; top: 41.5%; width: 40%; height: 17%; pointer-events: none; display: block; }
-.scene-cockpit .ck-prop { opacity: var(--ck-disc); }
-.scene-cockpit .ck-prop-disc { position: absolute; inset: 0; border-radius: 50%; background: #5d6b78; opacity: .085; will-change: opacity; animation: ck-shimmer .9s ease-in-out infinite alternate; }
-.scene-cockpit .ck-blades { opacity: var(--ck-blade); overflow: visible; }
-.scene-cockpit .ck-blades path, .scene-cockpit .ck-blades circle { fill: #5d6b78; stroke: var(--ck-ink); stroke-width: 3px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+/* propeller, BEHIND the glass (under img.ck-interior), centred on the aircraft centreline x = .5. Running: a quiet translucent ellipse (centre y .46, rx .19,
+   ry .10 of the box; ink at 6% with a hairline edge at 18%), so only the arc above the glareshield shows, in both panes either side of the centre post.
+   Stopped (p >= .995): two blades, hub at y .40, 13 degrees off horizontal (left blade up into the left pane, right blade down into the right one). */
+.scene-cockpit .ck-prop { position: absolute; left: 31%; top: 36%; width: 38%; height: 20%; pointer-events: none; display: block; opacity: var(--ck-disc); }
+.scene-cockpit .ck-prop-disc { position: absolute; inset: 0; border-radius: 50%; box-sizing: border-box; background: rgba(57, 60, 72, .06); border: 1px solid rgba(57, 60, 72, .18);
+  will-change: opacity; animation: ck-shimmer .9s ease-in-out infinite alternate; }
+.scene-cockpit .ck-blades { position: absolute; left: 26%; top: 20%; width: 48%; height: 40%; pointer-events: none; display: block; overflow: visible; opacity: var(--ck-blade); }
+.scene-cockpit .ck-blades path, .scene-cockpit .ck-blades circle { fill: #d7d7dc; stroke: var(--ck-ink); stroke-width: 1.3px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.scene-cockpit .ck-blades circle { fill: #e4e5e8; }
 
 /* ── the generated cabin drawing and the vector layer over it ── */
 .scene-cockpit .ck-interior { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; display: block; pointer-events: none; -webkit-user-select: none; user-select: none; }
@@ -116,7 +139,7 @@
 
 /* instruments */
 .scene-cockpit .ck-inst { --w: calc(var(--ck-u) / var(--s) * 1px); --wh: calc(max(0, var(--ck-u) - 1.4) / var(--s) * 1px); }
-.scene-cockpit .ck-bezel-ring { fill: var(--ck-f0); stroke: none; }
+.scene-cockpit .ck-bezel-ring { fill: var(--ck-f0); stroke: var(--ck-ink); stroke-opacity: .5; stroke-width: calc(var(--w) * .6); }
 .scene-cockpit .ck-tk { stroke: var(--ck-ink); stroke-width: var(--w); }
 .scene-cockpit .ck-tk-b { stroke-width: calc(var(--w) * 1.6); }
 .scene-cockpit .ck-arc-w, .scene-cockpit .ck-arc-g, .scene-cockpit .ck-arc-y { fill: none; stroke-linecap: butt; }
@@ -151,44 +174,57 @@
 .scene-cockpit .ck-ring-x { stroke: #a4a6b0; }
 .scene-cockpit .ck-dot-x { fill: var(--ck-ink); }
 
-/* vector quadrant, inside the generated slot */
-.scene-cockpit .ck-quad-plate { fill: var(--ck-f3); stroke: var(--ck-ink); stroke-width: var(--ck-u); stroke-linejoin: round; }
-.scene-cockpit .ck-slot { fill: var(--ck-ink); }
+/* vector levers in the generated quadrant block: two slots, knob centre travel 786..842 of the slot's 770..858 (the middle 70%) */
+.scene-cockpit .ck-slot { fill: var(--ck-ink); fill-opacity: .55; }
 .scene-cockpit .ck-lv-bar, .scene-cockpit .ck-lv-knob { stroke: var(--ck-ink); stroke-width: var(--ck-u); stroke-linejoin: round; }
-.scene-cockpit .ck-lv-blk { fill: #2b3d4f; }
+.scene-cockpit .ck-lv-blk { fill: #4a4e5c; }
 .scene-cockpit .ck-lv-red { fill: var(--ck-red); }
 .scene-cockpit .ck-thr-lever { transform: translate(0, calc(var(--ck-thr) * -56px)); }
+/* the yoke shaft, collar to hub: pale fill, two ink lines, a little wider at the (nearer) hub end */
+.scene-cockpit .ck-shaft-fill { fill: #e4e5e8; }
+.scene-cockpit .ck-shaft-line { fill: none; stroke: var(--ck-ink); stroke-width: var(--ck-u); stroke-linecap: round; }
 
-/* the generated ram's-horn yoke: its hub (50% / 64% of the image) sits on the shaft collar and it rotates about that point */
+/* the generated yoke: its hub (50% / 64.02% of the image) is at (--ck-col-x, --ck-col-y) and it rotates about that point */
 .scene-cockpit .ck-yoke-img {
   position: absolute; display: block; height: auto; pointer-events: none; -webkit-user-select: none; user-select: none;
   width: calc(var(--ck-yw) * 100%);
   left: calc((var(--ck-col-x) - var(--ck-yw) / 2) * 100%);
-  top: calc((var(--ck-col-y) - 0.44885 * var(--ck-yw)) * 100%);      /* 0.64 * (526/1000) * (4/3) */
-  transform-origin: 50% 64%;
+  top: calc((var(--ck-col-y) - 0.449 * var(--ck-yw)) * 100%);      /* 0.6402 * (526/1000) * (4/3) */
+  transform-origin: 50% 64.02%;
   transform: rotate(calc(var(--ck-yoke) * 1deg));   /* the module writes 0.7 of the command (K.yokeGain) */
 }
 
 /* ── ambient: exactly ONE cosmetic animation (the propeller-disc shimmer, opacity only, own layer) ── */
-@keyframes ck-shimmer { from { opacity: .07; } to { opacity: .10; } }
+@keyframes ck-breathe { from { scale: 1; } to { scale: 1.015; } }
+/* forward-flight wisps: thin haze streaks leaving the vanishing point along radial lines, growing and fading (transform + opacity only, 9-16 s, negative delays) */
+.scene-cockpit .ck-wisps { opacity: var(--ck-wisp-o); }
+.scene-cockpit .ck-wisp { fill: none; stroke: #c3c9d2; stroke-width: 1.3px; vector-effect: non-scaling-stroke; stroke-linecap: round; opacity: 0;
+  transform-box: fill-box; transform-origin: 50% 50%; animation: ck-wisp var(--d, 12s) cubic-bezier(.45, 0, .85, .55) var(--dl, 0s) infinite; }
+@keyframes ck-wisp {
+  0%   { opacity: 0;  transform: translate(26px, 0) scale(.08); }
+  12%  { opacity: .55; }
+  70%  { opacity: .75; }
+  100% { opacity: 0;  transform: translate(1150px, 0) scale(2.8); }
+}
+@keyframes ck-shimmer { from { opacity: .8; } to { opacity: 1; } }
 
 /* ── controls (HTML, over the art). Percent of the box with px minimums; every target is >= 44 CSS px and stays inside the box ── */
 .scene-cockpit .ck-yoke-grip, .scene-cockpit .ck-throttle-grip {
   position: absolute; margin: 0; padding: 0; border: 0; background: none; appearance: none; -webkit-appearance: none;
   -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
 }
-/* yoke: a div slider over the yoke image's box at bank 0. Its right edge stops 2 px short of the throttle target (which is centred on x = 622/1200 and
+/* yoke: a div slider over the yoke image's box at bank 0. Its right edge stops 2 px short of the throttle target (centred on --ck-thr-x and
    at least 44 px wide), so the two never overlap; the throttle's 44 px is never reduced. */
 .scene-cockpit .ck-yoke-grip {
   left: calc((var(--ck-col-x) - var(--ck-yw) / 2) * 100%);
-  width: max(44px, min(calc(var(--ck-yw) * 100%), calc(51.8333% - max(22px, 2.5%) - 2px - (var(--ck-col-x) - var(--ck-yw) / 2) * 100%)));
-  top: calc((var(--ck-col-y) - 0.44885 * var(--ck-yw)) * 100%);
+  width: max(44px, min(calc(var(--ck-yw) * 100%), calc(var(--ck-thr-x) * 100% - max(22px, 2.5%) - 2px - (var(--ck-col-x) - var(--ck-yw) / 2) * 100%)));
+  top: min(calc((var(--ck-col-y) - 0.449 * var(--ck-yw)) * 100%), calc(97.8% - 44px));      /* 97.8% = the bottom of the focused view */
   height: calc(var(--ck-yw) * 0.7013 * 100%); min-height: 44px;     /* 0.526 * 4/3 of the yoke width, in box heights */
   touch-action: pan-y; cursor: grab;
 }
 .scene-cockpit .ck-yoke-grip:active { cursor: grabbing; }
 .scene-cockpit .ck-throttle-grip {
-  left: calc(622 * 100% / 1200); top: min(calc((824 - 56 * var(--ck-thr)) * 100% / 900), calc(100% - 22px));
+  left: calc(var(--ck-thr-x) * 100%); top: min(calc((var(--ck-thr-y0) - 56 * var(--ck-thr)) * 100% / 900), calc(97.8% - 22px));
   width: max(44px, 5%); height: max(44px, 7%);
   transform: translate(-50%, -50%); cursor: pointer;
 }
@@ -224,7 +260,8 @@ html:not(.pov-ready) .scene-cockpit .ck-yoke-grip, html:not(.pov-ready) .scene-c
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scene-cockpit .ck-prop-disc { animation: none; }
+  .scene-cockpit .ck-prop-disc, .scene-cockpit .ck-slide, .scene-cockpit .ck-wisp { animation: none; }
+  .scene-cockpit .ck-wisps { display: none; }
 }
 @media print {
   .scene-cockpit .ck-yoke-grip, .scene-cockpit .ck-throttle-grip { display: none; }

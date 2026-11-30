@@ -14,7 +14,7 @@
   var reducedMQ = null, compactMQ = null;
   var state = { reduced: false, compact: false };
   var anim = null; // the one running scrollToProgress animation
-  var INTRO_FADE = 0.09; // pin progress over which the intro fades out (the first note arrives at 0.10)
+  var INTRO_HOLD = 0.055, INTRO_END = 0.10; // the intro stays at full ink to INTRO_HOLD, is gone at INTRO_END (the first note arrives at 0.10)
   var rail = null, railCode = null, railLabel = null, railProg = '', railOff = null;
 
   function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
@@ -49,7 +49,7 @@
   }
   function failAct(a, err) {
     a.failed = true;
-    try { clearAct(a); clearChapters(a); a.el.setAttribute('data-pov-failed', ''); } catch (e) { /* ignore */ }
+    try { clearAct(a); clearChapters(a); a.el.setAttribute('data-pov-failed', ''); if (rail) rail.classList.add('is-gone'); } catch (e) { /* ignore */ }
     try { if (win.console && console.warn) console.warn('[journey] act "' + a.name + '" switched off:', err); } catch (e2) { /* ignore */ }
   }
 
@@ -96,27 +96,50 @@
     return a;
   }
 
-  /* the pinned figure must fit above the note on a phone or tablet: tell CSS how tall everything that is not the box is.
-     The intro and the five notes share one grid cell, so the tallest of them sets it; the caption is read on resize only
-     (observing it would feed back through the figure width). */
-  function observeCopy(a) {
-    var stage = a.el.querySelector('.stage');
-    var cap = a.el.querySelector('.pov-cap');
-    var items = [];
-    for (var i = 0; i < a.chapters.length; i++) items.push(a.chapters[i].el);
-    if (!stage || !items.length) return;
+  /* the header band overlays the hero: tell CSS how tall it is (--head-h) so the stage clears it. Written on <html>, not per act. */
+  function observeHeader() {
+    var hdr = document.querySelector('.site-header');
+    if (!hdr) return;
+    var last = -1;
     function measure() {
       try {
-        var h = 0, k;
-        for (k = 0; k < items.length; k++) if (items[k].offsetHeight > h) h = items[k].offsetHeight;
-        var cs = win.getComputedStyle(stage);
-        var pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-        var gap = parseFloat(cs.rowGap) || 14;
-        a.el.style.setProperty('--copy-h', Math.ceil(h + (cap ? cap.offsetHeight + parseFloat(win.getComputedStyle(cap).marginTop || 0) : 0) + gap + pad + 6) + 'px');
+        var h = Math.ceil(hdr.getBoundingClientRect().height);
+        if (h > 0 && h !== last) { last = h; root.style.setProperty('--head-h', h + 'px'); }
       } catch (e) { /* ignore */ }
     }
     measure();
-    if (win.ResizeObserver) { try { var ro = new ResizeObserver(measure); for (var j = 0; j < items.length; j++) ro.observe(items[j]); } catch (e2) { /* ignore */ } }
+    if (win.ResizeObserver) { try { new ResizeObserver(measure).observe(hdr); } catch (e2) { /* ignore */ } }
+    win.addEventListener('resize', measure, { passive: true });
+  }
+
+  /* the pinned figure must fit above the note on a phone or tablet: tell CSS how tall everything that is not the box is.
+     The intro (its name row plus its bio row, when it is display:contents) and the five notes share the stage, so the tallest of them sets it;
+     the caption is read on resize only (observing it would feed back through the figure width). */
+  function observeCopy(a) {
+    var stage = a.el.querySelector('.stage');
+    var cap = a.el.querySelector('.pov-cap');
+    var items = [], watch = [];
+    for (var i = 0; i < a.chapters.length; i++) { items.push(a.chapters[i].el); watch.push(a.chapters[i].el); }
+    var headIn = a.el.querySelector('.hero-head-in'), body = a.el.querySelector('.hero-body');
+    if (headIn) watch.push(headIn);
+    if (body) watch.push(body);
+    if (!stage || !items.length) return;
+    function measure() {
+      try {
+        // column layout rows: the name (chapter 0 only), the figure, its caption, then one shared row as tall as what is on screen:
+        // the bio in chapter 0 (--copy-h0), the tallest of the five notes afterwards (--copy-h)
+        var tall = 0, k, hd = headIn ? headIn.scrollHeight : 0, bd = body ? body.offsetHeight : 0;
+        for (k = 0; k < items.length; k++) if (!items[k].classList.contains('hero-copy') && items[k].offsetHeight > tall) tall = items[k].offsetHeight;
+        var cs = win.getComputedStyle(stage);
+        var pt = parseFloat(cs.getPropertyValue('--pt')) || 10, pb = parseFloat(cs.getPropertyValue('--pb')) || 20;
+        var headH = parseFloat(win.getComputedStyle(root).getPropertyValue('--head-h')) || 0;
+        var capH = cap ? cap.offsetHeight + (parseFloat(win.getComputedStyle(cap).marginTop) || 0) : 0;
+        a.el.style.setProperty('--copy-h', Math.ceil(tall + 14 + capH + pt + pb + 6) + 'px');
+        a.el.style.setProperty('--copy-h0', Math.ceil(hd + bd + 14 + capH + headH + pt + pb + 6) + 'px');
+      } catch (e) { /* ignore */ }
+    }
+    measure();
+    if (win.ResizeObserver) { try { var ro = new ResizeObserver(measure); for (var j = 0; j < watch.length; j++) ro.observe(watch[j]); } catch (e2) { /* ignore */ } }
     win.addEventListener('resize', measure, { passive: true });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure, function () {});
   }
@@ -139,7 +162,7 @@
     var cs = a.chapters;
     if (!cs.length) return;
     var cur = chapterAt(a, p);
-    var op = String(Math.round((1 - clamp01(p / INTRO_FADE)) * 1000) / 1000);
+    var op = String(Math.round((1 - clamp01((p - INTRO_HOLD) / (INTRO_END - INTRO_HOLD))) * 1000) / 1000);
     if (op !== a.introOp) { a.introOp = op; a.el.style.setProperty('--intro-opacity', op); }
     if (cur.id !== a.chId) {
       a.chId = cur.id;
@@ -155,7 +178,8 @@
     if (rail) {
       var pr = Math.round(clamp01(p) * 1000) / 10 + '%';
       if (pr !== railProg) { railProg = pr; rail.style.setProperty('--journey-progress', pr); }
-      var off = rect.bottom < vh * 0.6;
+      // shown only while the pinned stage is what is on screen: hidden once it releases (its track ends above the viewport foot) and over everything below
+      var off = rect.bottom < vh - 1 || rect.top > vh * 0.5;
       if (off !== railOff) { railOff = off; rail.classList.toggle('is-off', off); }
     }
   }
@@ -164,12 +188,13 @@
     rail = document.querySelector('.journey-rail');
     railCode = rail && rail.querySelector('.journey-code');
     railLabel = rail && rail.querySelector('.journey-chapter');
+    observeHeader();
     var els = document.querySelectorAll('.act[data-act]');
     var reg = win.POV || {};
     for (var i = 0; i < els.length; i++) {
       var a = buildAct(els[i]);
       a.mod = reg[a.name] || null;
-      if (!a.mod || !a.scene) { try { a.el.setAttribute('data-pov-off', ''); } catch (e0) { /* ignore */ } } // CSS hides its controls and unpins it
+      if (!a.mod || !a.scene) { try { a.el.setAttribute('data-pov-off', ''); if (rail) rail.classList.add('is-gone'); } catch (e0) { /* ignore */ } } // CSS hides its controls and unpins it
       acts.push(a);
       if (a.mode === 'pin') observeCopy(a);
     }
@@ -191,6 +216,8 @@
   function renderPass(first) {
     var vh = ih(), i, a, n = acts.length;
     var rects = new Array(n), near = new Array(n);
+    var hdrEl = document.querySelector('.site-header');
+    var hdrBottom = hdrEl ? Math.max(0, Math.round(hdrEl.getBoundingClientRect().bottom)) : 0; // how much of the header band still overlays the top of the screen
     for (i = 0; i < n; i++) {
       a = acts[i];
       var trackRect = a.el.getBoundingClientRect();
@@ -204,6 +231,7 @@
       if (a.failed || !a.mod || !a.scene || typeof a.mod.render !== 'function') continue;
       if (!near[i]) { if (force) a.dirty = true; continue; }
       var p = progress(a, rects[i], vh);
+      if (a.mode === 'pin') a.ctx.set(a.el, '--head-clear', hdrBottom + 'px');
       if (a.mode === 'pin' && a.chapters.length) { try { updateChapters(a, p, rects[i], vh); } catch (ec) { clearChapters(a); a.chapters = []; } }
       if (!force && !a.dirty && p === a.lastP) continue;
       a.dirty = false;
@@ -234,6 +262,7 @@
     dead = true;
     try { if (win.console && console.error) console.error('[journey] engine off:', err); } catch (e) { /* ignore */ }
     for (var i = 0; i < acts.length; i++) { try { clearAct(acts[i]); clearChapters(acts[i]); } catch (e2) { /* ignore */ } }
+    try { if (rail) rail.classList.add('is-gone'); } catch (e3) { /* ignore */ }
     root.classList.remove('pov-on', 'pov-ready');
     root.classList.add('no-pov');
   }

@@ -1,5 +1,7 @@
 /* ═══ journey.css — the pinned stage, its figure, the five notes and the rail. Raine's layout (her hero/stage/notes/rail), for Tim's markup.
-   Two columns from 1000 px: copy .92fr, figure 1.08fr. Below that a column: figure first, then the one visible note, bottom-anchored.
+   Two columns from 1000 px: copy .72fr, figure 1.28fr (the hero has a wider measure than the text sections). Below that a column: on the first
+   screen eyebrow, name, figure, bio and link (her display:contents + order pattern); in every later chapter the figure on top, the one visible note under it.
+   The site header overlays the top of the hero (it is out of the flow), so the stage starts at y = 0 and clears the band with its top padding (--head-h).
    The stage only pins under html.pov-on (set by the inline head script, confirmed by journey.js as .pov-ready, reverted to .no-pov after 3 s
    if the engine never reports in). Without it: a static page, intro, figure, all five notes in order, no dead controls. Nothing here is a
    gradient, a shadow or a radius. ═══ */
@@ -17,11 +19,12 @@ html.pov-on body { overflow-x: visible; }
 
 .pov-box {
   position: relative;
-  aspect-ratio: var(--ar, 4 / 3);
+  aspect-ratio: var(--ar, 5 / 6);
   width: 100%;
   overflow: hidden;
   container-type: inline-size;
-  background: var(--paper-light);
+  background: var(--paper);
+  outline: 1px solid var(--line);
 }
 
 .pov-cap {
@@ -29,7 +32,6 @@ html.pov-on body { overflow-x: visible; }
   margin-top: 12px;
   letter-spacing: .12em;
   text-align: center;
-  text-wrap: balance;
 }
 
 .pov-cap .nb { white-space: nowrap; }
@@ -39,30 +41,28 @@ html.pov-on body { overflow-x: visible; }
 
 .note-kicker {
   margin: 0 0 20px;
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--marine);
+  font-size: 12.5px;
   font-weight: 600;
   letter-spacing: .17em;
   line-height: 1.6;
   text-transform: uppercase;
 }
 
-.note-kicker span { color: var(--marine); }
-
 .note .rows { margin-top: 0; }
 
 /* ── static layout first (no JS, watchdog, failed or missing engine, print): everything stacked and visible, in order ── */
-.hero { position: relative; width: var(--page); margin: auto; }
+.hero { position: relative; width: var(--hero-w); margin: auto; }
 .act-pin { height: auto; }
 
 .stage {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 36px;
-  padding: 40px 0 0;
+  padding: calc(var(--head-h) + 24px) 0 0;
 }
 
-.stage .pov { width: min(100%, 720px); justify-self: center; }
+.stage .pov { width: min(100%, 460px); justify-self: center; }
 
 .notes {
   display: grid;
@@ -72,9 +72,9 @@ html.pov-on body { overflow-x: visible; }
 }
 
 @media (min-width: 1000px) {
-  .stage { grid-template-columns: .92fr 1.08fr; gap: 56px var(--stage-gap); align-items: center; padding-top: 65px; }
+  .stage { grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap: 56px var(--stage-gap); align-items: center; padding-top: calc(var(--head-h) + 24px); }
   .stage .hero-copy { grid-column: 1; grid-row: 1; }
-  .stage .pov { grid-column: 2; grid-row: 1; justify-self: end; width: 100%; }
+  .stage .pov { grid-column: 2; grid-row: 1; justify-self: center; width: min(100%, 520px); }
   .stage .notes { grid-column: 1 / -1; grid-row: 2; }
 }
 
@@ -94,10 +94,15 @@ html.pov-on body { overflow-x: visible; }
     gap: 12px;
     color: var(--muted);
     pointer-events: none;
-    transition: opacity .22s ease;
+    transition: opacity .22s ease, visibility 0s;
   }
 
-  html.pov-on .journey-rail.is-off { opacity: 0; }
+  /* hidden whenever the pinned act is not what is on screen: after the stage releases, over the sections and the footer */
+  html.pov-on .journey-rail.is-off { opacity: 0; visibility: hidden; transition: opacity .22s ease, visibility 0s .22s; }
+
+  /* and gone for good when there is no flight: engine off, act failed, module missing */
+  html.pov-on .journey-rail.is-gone,
+  html.pov-on:has(.act-pin[data-pov-off], .act-pin[data-pov-failed]) .journey-rail { display: none; }
 }
 
 .journey-code {
@@ -138,28 +143,82 @@ html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .stage {
   height: 100vh;
   height: 100svh;
   overflow: hidden;
-  /* column layout (phones, tablets): figure first, then the one visible note, bottom-anchored */
+  /* column layout (phones, tablets): row 1 the name (first screen only), row 2 the figure, row 3 the bio or the one visible note */
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  align-content: center;
+  grid-template-rows: auto auto auto;
+  align-content: start;
   align-items: start;
-  gap: 14px 0;
-  padding: 16px 0 20px;
+  gap: 0;
+  --pt: 10px;
+  --pb: 20px;
+  /* the header band overlays the top of the stage; journey.js writes --head-clear = how much of it is still on screen (it scrolls away with the page) */
+  padding: calc(var(--head-clear, var(--head-h)) + var(--pt)) 0 var(--pb);
 }
 
 html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .pov {
   grid-column: 1;
-  grid-row: 1;
+  grid-row: 2;
   justify-self: center;
-  width: min(100%, max(200px, calc((100 * var(--svh) - var(--copy-h, 320px)) * 4 / 3)));
+  width: min(82%, max(170px, calc((100 * var(--svh) - var(--copy-h, 320px)) * 5 / 6)));
+  transition: width .22s ease;
 }
 
-html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-copy,
+/* chapter 0 has the name above the figure, so the figure is sized from the intro's own height; every later chapter from the tallest note */
+html.pov-on .act-pin:not([data-pov-failed], [data-pov-off])[data-chapter="intro"] .pov {
+  width: min(82%, max(170px, calc((100 * var(--svh) - var(--copy-h0, 320px)) * 5 / 6)));
+}
+
+/* only what is on screen takes room in the shared bottom row: in chapter 0 the bio alone, afterwards the notes (all five, so the figure never hops between them) */
+html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-copy.visible ~ .notes .note,
+html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-copy:not(.visible) .hero-body { position: absolute; }
+
+/* the intro's two parts sit in the stage's own rows (name above the figure, bio below): display:contents everywhere, and as a subgrid
+   spanning the three rows where that exists, so the intro still has a box (the figure sits over its middle row, later in the DOM, so it stays on top) */
+html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-copy { display: contents; }
+
+@supports (grid-template-rows: subgrid) {
+  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-copy {
+    display: grid;
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    grid-template-rows: subgrid;
+    align-self: stretch;
+  }
+}
+
+html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-head {
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows .22s ease;
+}
+
+html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-head-in { min-height: 0; }
+
+/* after chapter 0 the name's row folds away, so every later chapter is the figure on top and the note beneath */
+html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-copy:not(.visible) .hero-head { grid-template-rows: 0fr; }
+html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-copy:not(.visible) .hero-head-in { overflow: hidden; }
+
+html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-head,
+html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-body {
+  opacity: var(--intro-opacity, 1);
+  translate: 0 var(--intro-y, 0px);
+}
+
+/* with a subgrid the intro has its own box, which carries the opacity: its parts must not fade twice */
+@supports (grid-template-rows: subgrid) {
+  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-head,
+  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-body { opacity: 1; translate: none; }
+}
+
+html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-body,
 html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .note {
   grid-column: 1;
-  grid-row: 2;
-  align-self: end;
+  grid-row: 3;
+  align-self: start;
   width: 100%;
+  margin-top: 14px;
 }
 
 /* the five notes sit in the stage grid as siblings of the intro, all in the same cell, cross-faded by .visible */
@@ -181,7 +240,7 @@ html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .note.visible {
   transition: opacity .22s ease, translate .22s ease;
 }
 
-/* the intro fades out as the flight starts (journey.js writes --intro-opacity); once gone it takes no clicks */
+/* the intro fades out as the flight starts (journey.js writes --intro-opacity: full ink to p 0.055, gone at 0.10); once gone it takes no clicks */
 html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-copy {
   opacity: var(--intro-opacity, 1);
   translate: 0 var(--intro-y, 0px);
@@ -195,47 +254,61 @@ html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-copy:not(.visi
 /* two columns: desktop, and landscape phones (sized by height there) */
 @media (min-width: 1000px), (max-height: 520px) and (min-width: 560px) {
   html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .stage {
-    grid-template-columns: .92fr 1.08fr;
+    grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
     grid-template-rows: auto;
     align-content: stretch;
     align-items: center;
     gap: 0 var(--stage-gap);
-    padding: 65px 0 82px;
+    padding: calc(var(--head-h) + 4px) 0 24px;
   }
 
-  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .pov {
+  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .pov,
+  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off])[data-chapter="intro"] .pov {
     grid-column: 2;
     grid-row: 1;
-    justify-self: end;
-    width: min(100%, calc((100 * var(--svh) - 180px) * 4 / 3));
+    justify-self: center;
+    width: min(100%, calc((100 * var(--svh) - var(--head-h) - 60px) * 5 / 6));
+    transition: none;
   }
 
-  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-copy,
+  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-copy.visible ~ .notes .note,
+  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-copy:not(.visible) .hero-body { position: static; }
+
+  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-copy {
+    display: block;
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+    grid-template-rows: none;
+  }
+
+  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-head,
+  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-body {
+    display: block;
+    opacity: 1;
+    translate: none;
+    margin: 0;
+  }
+
+  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-head-in { overflow: visible !important; }
+
   html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .note {
     grid-column: 1;
     grid-row: 1;
     align-self: center;
+    margin-top: 0;
   }
-}
-
-@media (max-height: 520px) and (min-width: 560px) and (max-width: 999.98px) {
-  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .stage { padding: 20px 0 24px; }
-  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .pov { width: min(100%, calc((100 * var(--svh) - 90px) * 4 / 3)); }
-  h1 { font-size: 64px; margin-bottom: 14px; }
-  .eyebrow { margin-bottom: 12px; }
-  .intro { font-size: 15px; line-height: 1.55; }
-  .hero-links { margin-top: 14px; }
 }
 
 /* ── phones ── */
 @media (max-width: 720px) {
   html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) { height: 800vh; height: calc(800 * var(--svh)); }
 
-  .eyebrow { margin-bottom: 12px; font-size: 12px; line-height: 1.55; }
-  h1 { margin: 0 0 14px -4px; font-size: clamp(60px, 19vw, 88px); }
+  .eyebrow { margin-bottom: 8px; font-size: 13px; letter-spacing: .12em; line-height: 1.55; }
+  h1 { margin: 0 0 12px -4px; font-size: clamp(60px, 21vw, 96px); }
   .intro { font-size: 15.5px; line-height: 1.6; }
-  .hero-links { margin-top: 16px; }
-  .note-kicker { margin-bottom: 8px; }
+  .hero-links { margin-top: 14px; }
+  .note-kicker { margin-bottom: 8px; font-size: 13px; }
   .row { padding: 10px 0 9px; }
   .row .c4 small { font-size: 14px; line-height: 1.45; }
   .dep { gap: 12px; }
@@ -247,13 +320,18 @@ html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-copy:not(.visi
   .pov-cap { margin-top: 8px; letter-spacing: .08em; }
 }
 
-/* short phones (iPhone SE and similar): tighten the stack so the intro and every note fit */
+/* a portrait phone's caption may be wider than a small figure: two lines, not three */
+@media (max-width: 720px) and (orientation: portrait) {
+  .pov-cap { width: var(--page); position: relative; left: 50%; translate: -50% 0; }
+}
+
+/* short phones (iPhone SE and similar): tighten the stack so the name, the figure and every note fit */
 @media (max-width: 720px) and (max-height: 700px) {
-  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .stage { padding: 10px 0 12px; gap: 8px 0; }
-  .eyebrow { margin-bottom: 8px; }
-  h1 { margin-bottom: 8px; font-size: clamp(54px, 17vw, 76px); }
-  .intro { font-size: 14.5px; line-height: 1.5; }
-  .hero-links { margin-top: 10px; }
+  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .stage { --pt: 4px; --pb: 6px; }
+  .eyebrow { margin-bottom: 4px; }
+  h1 { margin-bottom: 4px; font-size: clamp(54px, 17vw, 76px); }
+  .intro { font-size: 14px; line-height: 1.45; }
+  .hero-links { margin-top: 6px; }
   .row .c2 { font-size: 19px; }
   .row .c4 small { font-size: 13.5px; line-height: 1.4; }
   .dep { gap: 8px; }
@@ -262,6 +340,25 @@ html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-copy:not(.visi
   .dep-st .rm { font-size: 13.5px; line-height: 1.4; }
   .note-kicker { margin-bottom: 4px; }
   .pov-cap { margin-top: 6px; }
+}
+
+/* ── landscape phones last, so they beat the phone rules above ── */
+@media (max-height: 520px) and (min-width: 560px) and (max-width: 999.98px) {
+  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .stage { --fig-w: calc((100 * var(--svh) - var(--head-h) - 76px) * 5 / 6); grid-template-columns: minmax(0, 1fr) var(--fig-w); gap: 0 28px; padding: calc(var(--head-h) + 4px) 0 12px; }
+  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .pov,
+  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off])[data-chapter="intro"] .pov { width: var(--fig-w); }
+  h1 { font-size: 58px; margin-bottom: 12px; }
+  .eyebrow { margin-bottom: 10px; }
+  .intro { max-width: none; font-size: 14.5px; line-height: 1.5; }
+  .hero-links { margin-top: 12px; }
+  .note-kicker { margin-bottom: 8px; }
+  .row { padding: 8px 0 7px; }
+  .row .c2 { font-size: 20px; }
+  .row .c4 small { font-size: 13.5px; line-height: 1.4; }
+  .dep { gap: 8px; }
+  .dep .k { margin-bottom: 2px; }
+  .dep-st { padding-top: 8px; }
+  .pov-cap { margin-top: 4px; letter-spacing: .03em; line-height: 1.4; }
 }
 
 /* ── an act that threw (data-pov-failed) or whose module never loaded (data-pov-off): no live-looking dead controls ── */
@@ -273,12 +370,18 @@ html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-copy:not(.visi
   html.pov-on .act-pin, .act-pin { height: auto !important; }
   html.pov-on .stage, .stage { position: static !important; height: auto !important; overflow: visible !important; display: block !important; padding: 24px 0 0 !important; }
   .pov { display: none !important; }
-  .hero-copy, .note { opacity: 1 !important; visibility: visible !important; translate: none !important; position: static !important; grid-area: auto !important; width: auto !important; margin-bottom: 28px; }
+  .hero-copy, .hero-head, .hero-body, .note { opacity: 1 !important; visibility: visible !important; translate: none !important; position: static !important; grid-area: auto !important; width: auto !important; margin-bottom: 28px; }
+  .hero-copy { display: block !important; }
+  .hero-head, .hero-body { display: block !important; }
+  .hero-head-in { overflow: visible !important; }
+  h1::after { display: none; }
   .notes { display: grid !important; max-width: none; gap: 28px; }
   h1 { font-size: 72px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .pov,
+  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-head { transition: none; }
   html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .note,
   html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .note.visible,
   html.pov-on .journey-rail { transition: none; translate: none; }
