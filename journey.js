@@ -15,7 +15,7 @@
   var state = { reduced: false, compact: false };
   var anim = null; // the one running scrollToProgress animation
   var INTRO_HOLD = 0.055, INTRO_END = 0.10; // the intro stays at full ink to INTRO_HOLD, is gone at INTRO_END (the first note arrives at 0.10)
-  var rail = null, railCode = null, railLabel = null, railProg = '', railOff = null;
+  var rail = null, railCode = null, railLabel = null, railProg = '', railOn = null;
 
   function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function ih() { return win.innerHeight || root.clientHeight || 1; }
@@ -178,9 +178,6 @@
     if (rail) {
       var pr = Math.round(clamp01(p) * 1000) / 10 + '%';
       if (pr !== railProg) { railProg = pr; rail.style.setProperty('--journey-progress', pr); }
-      // shown only while the pinned stage is what is on screen: hidden once it releases (its track ends above the viewport foot) and over everything below
-      var off = rect.bottom < vh - 1 || rect.top > vh * 0.5;
-      if (off !== railOff) { railOff = off; rail.classList.toggle('is-off', off); }
     }
   }
 
@@ -223,6 +220,13 @@
       var trackRect = a.el.getBoundingClientRect();
       near[i] = first || (trackRect.bottom > -vh && trackRect.top < 2 * vh);
       rects[i] = (a.mode === 'pin' || !a.box) ? trackRect : a.box.getBoundingClientRect();
+    }
+    // the rail is hidden by default and shown only while a healthy pinned stage fills the screen (track top <= 0, track bottom >= viewport foot);
+    // decided here on every pass, before any act is skipped for being far away
+    if (rail) {
+      var on = false;
+      for (i = 0; i < n; i++) { a = acts[i]; if (a.mode === 'pin' && !a.failed && a.mod && a.scene && rects[i].top <= 1 && rects[i].bottom >= vh - 1) on = true; }
+      if (on !== railOn) { railOn = on; rail.classList.toggle('is-on', on); }
     }
     var force = allDirty;
     allDirty = false;

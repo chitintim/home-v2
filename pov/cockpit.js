@@ -42,8 +42,9 @@
     bankTotal: 25, hdgFix: [0.905, 0.94],   // the net turning of the table (+1.5 deg) is eased out between these p so final lines up with the runway heading
     /* CAMERA (pure in p): the scene (4:3, 188.68% of the 5:6 box wide) is a close crop of the pilot's side until touchdown, then pulls back to the whole cockpit.
        --ck-cam-s scale (1 focused .. .53 wide), --ck-cam-x / --ck-cam-y translation as fractions of the scene's own size (applied before the scale, origin 0 0):
-       focused (-.07, -.13) puts scene x .07 / y .13 at the box's top-left; wide (0, +.159) makes the cockpit flush with the box width and vertically centred (5:6 box). */
-    cam: { a: 0.955, b: 0.99, cut: 0.975, s1: 0.53, x0: -0.07, y0: -0.13, x1: 0, y1: 0.159 },
+       focused (-.07, -.13) puts scene x .07 / y .13 at the box's top-left; wide (s .848 = box height / scene height, x -.159, y 0) puts scene (.5, .5) at the box
+       centre: the box shows scene x .1875-.8125, y 0-1, the drawing fills the frame with no paper (5:6 box). */
+    cam: { a: 0.955, b: 0.99, cut: 0.975, s1: 0.848, x0: -0.07, y0: -0.13, x1: -0.159, y1: 0 },
     /* SLIDE: a turn changes heading, so the world slides across the windscreen (inside the rotating wrapper). Fractions of the SCENE width: panK per degree of
        scripted heading offset (turning right moves scenery left), panUser per degree of the visitor's own bank; clamped to +-slideMax. wrapW = wrapper width in scene units (of 1200). */
     panK: 0.0055, panUser: 0.0045, slideMax: 0.26, wrapW: 2160,

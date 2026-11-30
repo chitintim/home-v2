@@ -59,7 +59,7 @@ html.pov-on body { overflow-x: visible; }
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 36px;
-  padding: calc(var(--head-h) + 24px) 0 0;
+  padding: calc(var(--head-h) + 28px) 0 0;
 }
 
 .stage .pov { width: min(100%, 460px); justify-self: center; }
@@ -85,7 +85,7 @@ html.pov-on body { overflow-x: visible; }
   html.pov-on .journey-rail {
     position: fixed;
     z-index: 5;
-    right: 10px;
+    right: 32px;
     top: 50%;
     translate: 0 -50%;
     display: flex;
@@ -94,11 +94,13 @@ html.pov-on body { overflow-x: visible; }
     gap: 12px;
     color: var(--muted);
     pointer-events: none;
-    transition: opacity .22s ease, visibility 0s;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .22s ease, visibility 0s .22s;
   }
 
-  /* hidden whenever the pinned act is not what is on screen: after the stage releases, over the sections and the footer */
-  html.pov-on .journey-rail.is-off { opacity: 0; visibility: hidden; transition: opacity .22s ease, visibility 0s .22s; }
+  /* hidden by default; shown only while the pinned stage is what is on screen (journey.js toggles .is-on on every pass) */
+  html.pov-on .journey-rail.is-on { opacity: 1; visibility: visible; transition: opacity .22s ease, visibility 0s; }
 
   /* and gone for good when there is no flight: engine off, act failed, module missing */
   html.pov-on .journey-rail.is-gone,
@@ -149,7 +151,7 @@ html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .stage {
   align-content: start;
   align-items: start;
   gap: 0;
-  --pt: 10px;
+  --pt: 16px;
   --pb: 20px;
   /* the header band overlays the top of the stage; journey.js writes --head-clear = how much of it is still on screen (it scrolls away with the page) */
   padding: calc(var(--head-clear, var(--head-h)) + var(--pt)) 0 var(--pb);
@@ -259,7 +261,7 @@ html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-copy:not(.visi
     align-content: stretch;
     align-items: center;
     gap: 0 var(--stage-gap);
-    padding: calc(var(--head-h) + 4px) 0 24px;
+    padding: calc(var(--head-h) + 28px) 0 24px;
   }
 
   html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .pov,
@@ -267,7 +269,7 @@ html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-copy:not(.visi
     grid-column: 2;
     grid-row: 1;
     justify-self: center;
-    width: min(100%, calc((100 * var(--svh) - var(--head-h) - 60px) * 5 / 6));
+    width: min(100%, calc((100 * var(--svh) - var(--head-h) - 90px) * 5 / 6));
     transition: none;
   }
 
@@ -304,8 +306,8 @@ html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-copy:not(.visi
 @media (max-width: 720px) {
   html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) { height: 800vh; height: calc(800 * var(--svh)); }
 
-  .eyebrow { margin-bottom: 8px; font-size: 13px; letter-spacing: .12em; line-height: 1.55; }
-  h1 { margin: 0 0 12px -4px; font-size: clamp(60px, 21vw, 96px); }
+  .eyebrow { margin-bottom: 10px; font-size: 13px; letter-spacing: .12em; line-height: 1.7; }
+  h1 { margin: 0 0 22px -4px; font-size: clamp(60px, 21vw, 96px); }
   .intro { font-size: 15.5px; line-height: 1.6; }
   .hero-links { margin-top: 14px; }
   .note-kicker { margin-bottom: 8px; font-size: 13px; }
@@ -327,9 +329,9 @@ html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .hero-copy:not(.visi
 
 /* short phones (iPhone SE and similar): tighten the stack so the name, the figure and every note fit */
 @media (max-width: 720px) and (max-height: 700px) {
-  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .stage { --pt: 4px; --pb: 6px; }
+  html.pov-on .act-pin:not([data-pov-failed], [data-pov-off]) .stage { --pt: 8px; --pb: 6px; }
   .eyebrow { margin-bottom: 4px; }
-  h1 { margin-bottom: 4px; font-size: clamp(54px, 17vw, 76px); }
+  h1 { margin-bottom: 14px; font-size: clamp(54px, 17vw, 76px); }
   .intro { font-size: 14px; line-height: 1.45; }
   .hero-links { margin-top: 6px; }
   .row .c2 { font-size: 19px; }

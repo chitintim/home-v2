@@ -225,7 +225,7 @@ async function loadSnow() {
     const { d: raw, age, stale } = await cached('dep-om', 'https://api.open-meteo.com/v1/forecast?' + q + '&daily=snow_depth_max,snowfall_sum&current=temperature_2m,relative_humidity_2m&past_days=1&forecast_days=1&timezone=UTC');
     const d = Array.isArray(raw) ? raw : [raw];
     R.forEach((r, i) => { const x = d[i] || {}, dy = x.daily || {}, cm = Math.round((+(dy.snow_depth_max || [])[1] || 0) * 100), fr = Math.round(+(dy.snowfall_sum || [])[0] || 0), s = snowVerdict(cm, fr, m, i);
-      setRow(String(r.id), cm + ' cm', s[0], s[1], (fr ? '+' + fr + ' cm yesterday · ' : '') + s[2] + (stale ? agoMin(age) : '')); });
+      setRow(String(r.id), cm + ' cm', s[0], s[1], [fr ? '+' + fr + ' cm yesterday' : '', s[2] + (stale ? agoMin(age) : '')].filter(Boolean).join(' · ')); });
     const hk = d[R.length]; if (hk && hk.current && isFinite(+hk.current.temperature_2m)) { const rh = Math.round(+hk.current.relative_humidity_2m); setText($('hkgR'), Math.round(+hk.current.temperature_2m) + '°C · ' + (isFinite(rh) ? rh + '% humidity · ' + (rh >= 70 ? HK_WX[0] : HK_WX[1]) : HK_WX[0]) + (stale ? agoMin(age) : '')); }
   } catch (e) { R.forEach(r => setRow(String(r.id), '?? cm', SN_FAIL[0], SN_FAIL[1], 'Offline or rate-limited. Assume grass.')); }
 }
