@@ -4,7 +4,8 @@
    .20-.30 climb to 2,000 ft (airfield -> london cross-fade .22-.27) | .30-.46 London, 95 kt, zooming in | .46-.50 climb through cloud,
    swap london -> alps at .48 | .50-.64 Alps 5,500 ft, 105 kt | .64-.68 cloud, swap alps -> hong kong at .66 | .68-.82 Hong Kong, descending
    3,000 -> 1,500 ft | .82-.86 cloud, swap hong kong -> airfield at .84 | .86-.94 final approach (runway grows from far) |
-   .94-.97 flare and touchdown (.955) | .97-.995 roll-out to a stop | .995-1 shut-down: the prop disc gives way to stopped blades. */
+   .94-.97 flare and touchdown (.955) | .97-.995 roll-out to a stop | .995-1 shut-down: the tacho has fallen to 0 and everything rests (the camera pulls back .955-.99 to the whole cockpit). Opening beat (one-shot at load, <= 1.4 s):
+   the gyro erects, the tacho needle rises from 0 to idle, the airspeed and altimeter needles give one small settle. No propeller is drawn. */
 (function () {
   'use strict';
 
@@ -32,7 +33,7 @@
     /* runway overlay: ground size = 1; far size on final, growing to 1 at touchdown */
     rwFade: [0.20, 0.27], rwDrop: 120, rwIn: [0.845, 0.87], rwScale: [0.86, 0.955], rwFar: 0.08,
     dashSpeed: 18,                     // dash travel (aesthetic metres) per unit of integrated ASI
-    prop: [0.985, 0.995],              // disc -> stopped blades
+    start: { rpm: [0.05, 0.75], asi: 5, alt: 15 },   // opening beat: tacho rise (fraction of the beat), amplitude of the ASI (kt) and altimeter (ft) settle
     /* SCRIPTED BANK (degrees, + = right wing down): [p, deg] keyframes, smoothstep between them; zero on the ground, at every veiled swap (.48 .66 .84), at the
        no-JS hero pose (.57) and from short final to the end. Total bank = scripted + the visitor's yoke command, clamped to +-bankTotal. Pure in p: nothing moves while the page rests. */
     bankS: [[0, 0], [0.20, 0], [0.235, 6], [0.28, 0], [0.33, -9], [0.385, 0], [0.425, 7], [0.465, 0], [0.48, 0], [0.52, -8], [0.57, 0], [0.61, 8], [0.648, 0],
@@ -189,7 +190,6 @@
     s.travel = K.dashSpeed * tab(gt, p);
     s.keyTravel = K.dashSpeed * (p < 0.5 ? tab(gt, p) : tab(gt, p) - tab(gt, 0.5));   // the threshold keys start fresh for the landing roll
     s.gate = gate(p);
-    d = ss(K.prop[0], K.prop[1], p); s.blade = d; s.disc = 1 - d;
     return s;
   }
 
@@ -312,15 +312,15 @@
     put(null, '--ck-wrap-rot', r3(reduced ? 0 : -bankW * K.worldBankGain));
     put(null, '--ck-rw-o', r3(s.rwo)); put(null, '--ck-rw-dy', r1(reduced ? 0 : s.rwdy)); put(null, '--ck-rw-s', r3(s.rws));
     put(null, '--ck-thr', r3(s.thr));
-    put(null, '--ck-asi', r1(s.asi)); put(null, '--ck-rpm', r1(s.rpm));
-    put(null, '--ck-alt', r1(s.alt)); put(null, '--ck-vsi', r1(s.vsi));
+    /* opening beat (start.on only, never after the first scroll): tacho rises from 0, ASI and altimeter settle once */
+    var bk = K.start, sa = start.on ? Math.max(0, s.asi + bk.asi * Math.sin(run * Math.PI * 3) * (1 - run)) : s.asi, sl = start.on ? s.alt + bk.alt * Math.sin(run * Math.PI * 2.5) * (1 - run) : s.alt,
+        sr = start.on ? s.rpm * ss(bk.rpm[0], bk.rpm[1], run) : s.rpm;
+    put(null, '--ck-asi', r1(sa)); put(null, '--ck-rpm', r1(sr));
+    put(null, '--ck-alt', r1(sl)); put(null, '--ck-vsi', r1(s.vsi));
     put(null, '--ck-hdg', r1(s.hdg)); put(null, '--ck-pitch', r3(s.pitch));
     put(null, '--ck-ai-roll', r3(bankW)); put(null, '--ck-ai-erect', r3(K.startTilt * ek));
     put(null, '--ck-tc', r3(bankW));
     put(null, '--ck-yoke', r3(yokeW * K.yokeGain));
-    /* engine-start beat: blades show while the disc builds; at the other end the disc gives way to stopped blades (p >= prop[1]) */
-    put(null, '--ck-blade', r3(start.on ? Math.max(s.blade, 1 - ss(0.3, 0.75, run)) : s.blade));
-    put(null, '--ck-disc', r3(start.on ? Math.min(s.disc, ss(0.3, 0.75, run)) : s.disc));
 
     if (s.rwo > 0.001) {
       var tr = reduced ? 0 : s.travel, ktr = reduced ? 0 : s.keyTravel, sh = rwShape((s.rws - K.rwFar) / (1 - K.rwFar)), ym = Math.min(sh.yn, RW.cut);

@@ -1,7 +1,7 @@
 /* COCKPIT (left seat, PA-28): the cabin is a GENERATED ink-line drawing (assets/cockpit/interior.webp, transparent glass) with the live vector
    instruments, the throttle/mixture levers and a generated yoke (assets/cockpit/yoke.webp) layered on top. Everything is scoped under .scene-cockpit.
 
-   CAMERA: see .ck-cam below. LAYERS (all inside .ck-cam), bottom to top: .ck-plates (scenery, clipped to the windscreen region) | .ck-blades (stopped propeller, under the glass) | img.ck-interior | svg.ck-art | img.ck-yoke-img | grips.
+   CAMERA: see .ck-cam below. LAYERS (all inside .ck-cam), bottom to top: .ck-plates (scenery, clipped to the windscreen region) | img.ck-interior | svg.ck-art | img.ck-yoke-img | grips.
 
    THE STRAIGHT-AHEAD POINT (runway vanishing point, plate zoom origin, bank pivot) lives in ONE place: --ck-vp-x / --ck-vp-y below, fractions of the 4:3 box.
    The plate wrapper (.ck-wrap, 160% of the box wide, 16:9, so 120% tall) is centred on it, every plate has its horizon at 50% of its height and is zoomed about
@@ -52,8 +52,6 @@
   --ck-ai-erect: 0;          /* deg, engine-start erection tilt */
   --ck-tc: 0;                /* deg */
   --ck-yoke: 0;              /* deg */
-  --ck-blade: 0;             /* blades visible only when engine stopped */
-  --ck-disc: 1;
   --ck-h1: 0%; --ck-h2: 0%; --ck-h3: 0%; --ck-h4: 0%;   /* plate nudges, see above */
   --ck-plate-filter: none;
   --ck-u: 1.6;               /* thinnest stroke, in viewBox user units (see the small-box tiers at the end) */
@@ -64,12 +62,18 @@
 }
 .scene-cockpit .ck-mask {
   /* the drawing lives IN the paper: multiply makes every white of the (isolated, composited-first) drawing take the colour of the page paper behind the figure box, and
-     the mask fades it into the paper between 1% and 6% (left/right) / 5% (top/bottom) from each edge (the outermost 1% is pure paper): a vignette on an illustration, no frame. The mask is on this
-     untransformed layer (inset 0 = the box), so it stays put while the camera moves inside. The grips are NOT in here (see .ck-cam-ui): a masked focus ring would vanish. */
+     two NESTED one-axis masks fade it into the paper (no mask-composite, so Chrome and WebKit cannot differ): .ck-mask fades left and right (pure paper in the outer 1 pct,
+     then an eased ramp to full strength at 12 pct), .ck-mask-v top (1 to 8 pct) and bottom (1 to 7 pct; the throttle knob sits at about 6 pct from the bottom and keeps most of its strength). The ramp is long and eased because the
+     focused view ends at scene x .60, where the quadrant and the radio stack are dense: a short ramp reads as a hard edge there. Masks sit on untransformed inset:0
+     layers (= the box), so they stay put while the camera moves. The grips are NOT in here (see .ck-cam-ui): a masked focus ring would vanish. */
   position: absolute; inset: 0; isolation: isolate; mix-blend-mode: multiply;
-  -webkit-mask-image: linear-gradient(to right, transparent 0, transparent 1%, #000 6%, #000 94%, transparent 99%, transparent 100%), linear-gradient(to bottom, transparent 0, transparent 1%, #000 5%, #000 95%, transparent 99%, transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0, transparent 1%, #000 6%, #000 94%, transparent 99%, transparent 100%), linear-gradient(to bottom, transparent 0, transparent 1%, #000 5%, #000 95%, transparent 99%, transparent 100%);
-  -webkit-mask-composite: source-in; mask-composite: intersect;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, rgba(0,0,0,0) 1.00%, rgba(0,0,0,0.156) 3.75%, rgba(0,0,0,0.5) 6.50%, rgba(0,0,0,0.844) 9.25%, rgba(0,0,0,1) 12.00%, rgba(0,0,0,1) 88.00%, rgba(0,0,0,0.844) 90.75%, rgba(0,0,0,0.5) 93.50%, rgba(0,0,0,0.156) 96.25%, rgba(0,0,0,0) 99.00%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, rgba(0,0,0,0) 1.00%, rgba(0,0,0,0.156) 3.75%, rgba(0,0,0,0.5) 6.50%, rgba(0,0,0,0.844) 9.25%, rgba(0,0,0,1) 12.00%, rgba(0,0,0,1) 88.00%, rgba(0,0,0,0.844) 90.75%, rgba(0,0,0,0.5) 93.50%, rgba(0,0,0,0.156) 96.25%, rgba(0,0,0,0) 99.00%, transparent 100%);
+}
+.scene-cockpit .ck-mask-v {
+  position: absolute; inset: 0;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, rgba(0,0,0,0) 1.00%, rgba(0,0,0,0.156) 2.75%, rgba(0,0,0,0.5) 4.50%, rgba(0,0,0,0.844) 6.25%, rgba(0,0,0,1) 8.00%, rgba(0,0,0,1) 93.00%, rgba(0,0,0,0.844) 94.50%, rgba(0,0,0,0.5) 96.00%, rgba(0,0,0,0.156) 97.50%, rgba(0,0,0,0) 99.00%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, rgba(0,0,0,0) 1.00%, rgba(0,0,0,0.156) 2.75%, rgba(0,0,0,0.5) 4.50%, rgba(0,0,0,0.844) 6.25%, rgba(0,0,0,1) 8.00%, rgba(0,0,0,1) 93.00%, rgba(0,0,0,0.844) 94.50%, rgba(0,0,0,0.5) 96.00%, rgba(0,0,0,0.156) 97.50%, rgba(0,0,0,0) 99.00%, transparent 100%);
 }
 .scene-cockpit .ck-cam-ui { overflow: visible; pointer-events: none; }
 .scene-cockpit .ck-cam-ui .ck-yoke-grip, .scene-cockpit .ck-cam-ui .ck-throttle-grip { pointer-events: auto; }
@@ -134,20 +138,13 @@
 .scene-cockpit .ck-vl-g { fill: #eef0f2; stroke: #c3c3c9; stroke-width: 1.4px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .scene-cockpit .ck-vc { fill: none; stroke: #c3c3c9; stroke-width: 1.4px; vector-effect: non-scaling-stroke; stroke-linecap: round; }
 
-/* propeller, BEHIND the glass (under img.ck-interior, so the glareshield hides the root): running = nothing is drawn; the engine-start beat fades the stopped blade out and
-   shut-down (p >= .995) fades it in. The classic view over the nose: ONE blade standing up from behind the glareshield right beside the centre post, leaning about
-   14.5 degrees left of vertical (root at scene .468, .478; tip at .437, .318). The svg is the whole scene (viewBox 1200 x 900). */
-.scene-cockpit .ck-blades { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; display: block; overflow: visible; opacity: var(--ck-blade); }
-.scene-cockpit .ck-blades path { fill: #e9ebef; stroke: var(--ck-ink); stroke-width: 1.1px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.scene-cockpit .ck-blades .ck-bl-tw { fill: none; stroke-opacity: .55; stroke-width: .9px; stroke-linecap: round; }
-
 /* ── the generated cabin drawing and the vector layer over it ── */
 .scene-cockpit .ck-interior { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; display: block; pointer-events: none; -webkit-user-select: none; user-select: none; }
 .scene-cockpit .ck-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 
 /* instruments */
 .scene-cockpit .ck-inst { --w: calc(var(--ck-u) / var(--s) * 1px); --wh: calc(max(0, var(--ck-u) - 1.4) / var(--s) * 1px); }
-.scene-cockpit .ck-bezel-ring { fill: var(--ck-f0); stroke: var(--ck-ink); stroke-opacity: .5; stroke-width: calc(var(--w) * .6); }
+.scene-cockpit .ck-bezel-ring { fill: var(--ck-f0); stroke: none; }   /* the generated drawing has the rings; the face needs no outline */
 .scene-cockpit .ck-tk { stroke: var(--ck-ink); stroke-width: var(--w); }
 .scene-cockpit .ck-tk-b { stroke-width: calc(var(--w) * 1.6); }
 .scene-cockpit .ck-arc-w, .scene-cockpit .ck-arc-g, .scene-cockpit .ck-arc-y { fill: none; stroke-linecap: butt; }
@@ -183,8 +180,8 @@
 .scene-cockpit .ck-xn { fill: none; stroke: #9aa1b0; stroke-width: calc(var(--w) * 1.3); stroke-linecap: round; }
 /* the two course-deviation indicators of the fourth column: static, quiet (~70% of the faces' contrast) */
 .scene-cockpit .ck-nv { fill: none; stroke: var(--ck-ink); stroke-opacity: .7; stroke-width: var(--w); stroke-linecap: round; }
-.scene-cockpit .ck-nv-n { stroke: var(--ck-needle); stroke-opacity: .7; stroke-width: calc(var(--w) * 1.5); }
-.scene-cockpit .ck-nv-d { fill: var(--ck-ink); fill-opacity: .7; stroke: none; }
+.scene-cockpit .ck-nv-n { stroke: var(--ck-needle); stroke-opacity: .6; stroke-width: calc(var(--w) * 1.1); }
+.scene-cockpit .ck-nv-d { fill: var(--ck-ink); fill-opacity: .4; stroke: none; }
 
 /* vector levers in the generated quadrant block: two slots, knob centre travel 786..842 of the slot's 770..858 (the middle 70%) */
 .scene-cockpit .ck-slot { fill: var(--ck-ink); fill-opacity: .55; }
