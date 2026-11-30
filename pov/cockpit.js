@@ -1,38 +1,48 @@
-/* COCKPIT: left seat of a PA-28. render(p, ctx) is a pure function of p and explicit user state (bank).
-   Everything the page sees is a CSS custom property on the scene (see pov/cockpit.css for the hero pose defaults). */
+/* COCKPIT: left seat of a PA-28, the full flight. render(p, ctx) is a pure function of p and explicit user state (bank).
+   Everything the page sees is a CSS custom property on the scene (see pov/cockpit.css for the hero pose defaults).
+   Storyboard (p of the pinned act): 0-.10 hold on the runway | .10-.16 full power, take-off roll | .16-.20 rotate, lift off |
+   .20-.30 climb to 2,000 ft (airfield -> london cross-fade .22-.27) | .30-.46 London, 95 kt, zooming in | .46-.50 climb through cloud,
+   swap london -> alps at .48 | .50-.64 Alps 5,500 ft, 105 kt | .64-.68 cloud, swap alps -> hong kong at .66 | .68-.82 Hong Kong, descending
+   3,000 -> 1,500 ft | .82-.86 cloud, swap hong kong -> airfield at .84 | .86-.94 final approach (runway grows from far) |
+   .94-.97 flare and touchdown (.955) | .97-.995 roll-out to a stop | .995-1 shut-down: the prop disc gives way to stopped blades. */
 (function () {
   'use strict';
 
-  /* ── storyboard constants (the only place to tune the flight) ── */
+  /* ── storyboard (the only place to tune the flight). Tables are [p, value] keyframes, smoothstep inside each segment. ── */
   var K = {
-    holdEnd: 0.06,             // holding on the runway until here
-    rollEnd: 0.28,             // end of take-off roll; rotation starts
-    liftEnd: 0.38,             // rotate/lift-off done, climb attitude reached
-    levelStart: 0.70, levelEnd: 0.90,   // pitch back to level, power back, DG turn
-    thrFullBy: 0.14,           // throttle reaches full
-    thrCruise: 0.75,
-    rpmIdle: 1000, rpmFull: 2400, rpmCruise: 2300,
-    asiRoll: 60, asiClimb: 80, asiCruise: 105,
-    fieldAlt: 250, cruiseAlt: 5500,
-    vsiClimb: 700,
-    pitchDeg: 8,               // nose-up climb attitude
-    pitchBoxFrac: 0.09,        // world shift at climb pitch, fraction of box height
-    wrapH: 787.5, boxH: 900,   // plate wrapper height vs box height (viewBox units)
-    plate2In: [0.36, 0.44], plate1Out: [0.44, 0.47], plate2Out: [0.645, 0.655], plate3In: [0.635, 0.645],
-    veilUp: [0.58, 0.625], veilDown: [0.655, 0.70],
-    cloudSpan: [0.56, 0.72], cloudIn: [0.56, 0.60], cloudOut: [0.66, 0.72],
-    veilDrift: [0.58, 0.70], veilDriftPx: 80,   // veil line-art drifts across the windscreen over this p range (viewBox units each way)
-    runwayFade: [0.29, 0.40], runwayDrop: 120, runwayDash: 60,
-    hdgStart: 92, hdgEnd: 130,
-    bankMax: 20, yokeGain: 1.0, worldBankGain: 0.6, bankGate: [0.30, 0.32], groundP: 0.30,
-    dragSpan: 0.25,            // box widths for full deflection
+    asi:   [[0, 0], [0.10, 0], [0.16, 60], [0.20, 72], [0.30, 95], [0.46, 95], [0.50, 105], [0.64, 105], [0.68, 95], [0.82, 85], [0.86, 70], [0.94, 68], [0.97, 55], [0.995, 0], [1, 0]],
+    thr:   [[0, 0.12], [0.10, 0.12], [0.16, 1], [0.30, 1], [0.34, 0.75], [0.455, 0.75], [0.47, 1], [0.50, 1], [0.52, 0.75], [0.635, 0.75], [0.68, 0.4], [0.82, 0.4], [0.86, 0.35], [0.94, 0.35], [0.97, 0.08], [0.995, 0], [1, 0]],
+    rpm:   [[0, 900], [0.10, 900], [0.16, 2400], [0.30, 2400], [0.34, 2300], [0.455, 2300], [0.47, 2400], [0.50, 2400], [0.52, 2300], [0.64, 2300], [0.68, 1900], [0.82, 1900], [0.86, 1700], [0.94, 1700], [0.97, 1000], [0.985, 900], [0.995, 0], [1, 0]],
+    hdg:   [[0, 92], [0.20, 92], [0.30, 130], [0.46, 130], [0.50, 160], [0.64, 160], [0.68, 75], [0.82, 75], [0.86, 92], [1, 92]],
+    pitch: [[0, 0], [0.16, 0], [0.20, 8], [0.26, 7], [0.30, 0], [0.455, 0], [0.47, 6], [0.49, 6], [0.505, 0], [0.635, 0], [0.65, -2], [0.68, -3], [0.82, -3], [0.86, -2], [0.94, -2], [0.95, 4], [0.97, 3], [0.985, 0], [1, 0]],
+    vsi:   [[0, 0], [0.16, 0], [0.205, 700], [0.27, 700], [0.30, 0], [0.455, 0], [0.47, 1400], [0.49, 1400], [0.505, 0], [0.635, 0], [0.648, -900], [0.66, -300], [0.82, -300], [0.86, -500], [0.94, -500], [0.955, 0], [1, 0]],
+    fieldAlt: 250,
+    /* altitude segments: the altimeter is the integral of the VSI profile, scaled per segment (story minutes per unit p; the cloud segments skip time) */
+    altSeg: [ { a: 0.16, b: 0.30, dA: 1750 }, { a: 0.455, b: 0.505, dA: 3500 }, { a: 0.635, b: 0.66, dA: -2500 },
+              { a: 0.66, b: 0.84, via: 0.82, dA: -1500 }, { a: 0.84, b: 0.955, end: 250 } ],
+    pitchBoxFrac: 0.09, pitchDeg: 8,   // world shift at 8 degrees nose-up, fraction of box height
+    wrapH: 877.5, boxH: 900,           // plate wrapper height (1.30 box widths, 16:9) vs box height (viewBox units)
+    vp: [0.375, 0.36],                 // MIRROR of --ck-vp-x / --ck-vp-y in pov/cockpit.css (documentation only: the world SVG is drawn about the vanishing point)
+    /* plates: london fades in over the airfield .22-.27 (airfield stays opaque underneath until .27); the three swaps cross-fade inside the fully opaque veil */
+    plate: { lonIn: [0.22, 0.27], airOut: [0.27, 0.275], swap1: [0.474, 0.486], swap2: [0.654, 0.666], swap3: [0.834, 0.846] },
+    veilAt: [0.48, 0.66, 0.84], veilRamp: [0.025, 0.012],   // veil: up c-.025..c-.012, opaque to c+.012, down to c+.025
+    cloudRamp: [0.025, 0.010], cloudWin: 0.04, veilDriftPx: 80,
+    /* forward zoom (fly INTO the scene), scale about the horizon point: [from p, to p, scale at from, scale at to] */
+    zoom: { air1: [0.20, 0.27, 1, 1.15], lon: [0.27, 0.48, 1, 1.45], alp: [0.48, 0.66, 1, 1.35], hk: [0.66, 0.84, 1, 1.60], fin: [0.86, 0.94, 1, 1.25] },
+    /* runway overlay: ground size = 1; far size on final, growing to 1 at touchdown */
+    rwFade: [0.20, 0.27], rwDrop: 120, rwIn: [0.845, 0.87], rwScale: [0.86, 0.955], rwFar: 0.08,
+    dashSpeed: 18,                     // dash travel (aesthetic metres) per unit of integrated ASI
+    prop: [0.985, 0.995],              // disc -> stopped blades
+    bankMax: 20, yokeGain: 0.7, worldBankGain: 0.6, air: [[0.19, 0.21], [0.93, 0.95]],   // bank is live only when airborne
+    dragSpan: 0.25,                    // box widths for full deflection
     springMs: 600, keyIdleMs: 1200,
     startMs: 1400, startTilt: 12,
-    scrollTarget: 0.92
+    cueEnd: 0.12, scrollTarget: 0.2    // throttle cue shown while p < cueEnd; press scrolls to scrollTarget (take-off into the DEP chapter)
   };
   /* runway: z = distance ahead in aesthetic metres, screen offset below the horizon = kk / z. 16 centreline dashes (period 5, length 2.8)
      give 6+ legible dashes between the near edge and the vanishing point at rest. Threshold keys: 8 stripes, f = lateral position about the centreline. */
-  var RW = { vpx: 620, vpy: 257, kk: 1000, period: 5, count: 16, len: 2.8, cut: 330, tilt: 0.2, wk: 0.12,
+  /* vpx/vpy = 0: the world SVG's origin IS the vanishing point (see the fragment). kk is in box units: the visible runway ends at the glareshield, 110-150 units below it. */
+  var RW = { vpx: 0, vpy: 0, kk: 450, period: 5, count: 16, len: 2.8, cut: 260, tilt: 0, wk: 0.12,
              farA: 48, farB: 72, keyZ: [5, 11], keyF: [0.45, 0.65, 0.85, 1.05], keyW: 0.06 };
 
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
@@ -40,46 +50,6 @@
   function r3(v) { return String(Math.round(v * 1000) / 1000); }
   function r1(v) { return String(Math.round(v * 10) / 10); }
 
-  /* altitude = field + (cruise - field) * integral of the VSI profile, so the altimeter and VSI agree */
-  function vsiAt(p) { return K.vsiClimb * (ss(K.rollEnd, K.liftEnd, p) - ss(K.levelStart, K.levelEnd, p)); }
-  var ALT_N = 1000, altTab = (function () {
-    var t = [0], s = 0, i;
-    for (i = 1; i <= ALT_N; i++) { s += vsiAt((i - 0.5) / ALT_N) / ALT_N; t.push(s); }
-    return t;
-  })();
-  function altAt(p) {
-    var x = clamp(p, 0, 1) * ALT_N, i = Math.min(ALT_N - 1, Math.floor(x)), f = x - i;
-    var I = altTab[i] + (altTab[i + 1] - altTab[i]) * f;
-    return K.fieldAlt + (K.cruiseAlt - K.fieldAlt) * I / altTab[ALT_N];
-  }
-
-  /* the whole storyboard as a plain object, so it can be tested without the DOM */
-  function story(p) {
-    var s = {}, u = clamp((p - K.holdEnd) / (K.rollEnd - K.holdEnd), 0, 1);
-    var pitchK = ss(K.rollEnd, K.liftEnd, p) - ss(K.levelStart, K.levelEnd, p);
-    s.thr = ss(K.holdEnd, K.thrFullBy, p) - (1 - K.thrCruise) * ss(K.levelStart, K.levelEnd, p);
-    s.rpm = K.rpmIdle + (K.rpmFull - K.rpmIdle) * ss(K.holdEnd, K.thrFullBy, p) - (K.rpmFull - K.rpmCruise) * ss(K.levelStart, K.levelEnd, p);
-    s.asi = K.asiRoll * (0.75 * u + 0.25 * ss(0, 1, u)) + (K.asiClimb - K.asiRoll) * ss(K.rollEnd, K.liftEnd, p) +
-            (K.asiCruise - K.asiClimb) * ss(K.levelStart, K.levelEnd, p);
-    s.vsi = vsiAt(p);
-    s.alt = altAt(p);
-    s.pitch = K.pitchDeg * pitchK;
-    s.dy = pitchK * K.pitchBoxFrac * K.boxH / K.wrapH * 100;      // % of wrapper height
-    s.hdg = K.hdgStart + (K.hdgEnd - K.hdgStart) * ss(K.levelStart, K.levelEnd, p);
-    s.p1 = 1 - ss(K.plate1Out[0], K.plate1Out[1], p);
-    s.p2 = ss(K.plate2In[0], K.plate2In[1], p) * (1 - ss(K.plate2Out[0], K.plate2Out[1], p));
-    s.p3 = ss(K.plate3In[0], K.plate3In[1], p);
-    s.veil = ss(K.veilUp[0], K.veilUp[1], p) * (1 - ss(K.veilDown[0], K.veilDown[1], p));
-    s.clo = ss(K.cloudIn[0], K.cloudIn[1], p) * (1 - ss(K.cloudOut[0], K.cloudOut[1], p));
-    s.cl = ss(K.cloudSpan[0], K.cloudSpan[1], p);
-    s.rwo = 1 - ss(K.runwayFade[0], K.runwayFade[1], p);
-    s.rwdy = K.runwayDrop * ss(K.rollEnd, K.runwayFade[1], p);
-    var ur = (clamp(p, K.holdEnd, 0.40) - K.holdEnd) / (K.rollEnd - K.holdEnd);
-    s.travel = K.runwayDash * ur * ur;                                 // dash phase ~ (p - 0.06)^2
-    s.vd = K.veilDriftPx * (2 * clamp((p - K.veilDrift[0]) / (K.veilDrift[1] - K.veilDrift[0]), 0, 1) - 1);   // veil line-art drift, viewBox units
-    s.gate = ss(K.bankGate[0], K.bankGate[1], p);
-    return s;
-  }
 
   /* runway centreline dashes: the dash i sits at z = ((i*period - travel) mod span) - len. It leaves through the near end when its far end
      reaches z = 0 (gone: both ends clipped at `cut`), and re-enters at the far end shrunk to nothing (fade over farA..farB), so a recycle never pops. */
@@ -107,6 +77,72 @@
     if (!(g.sy > 0.05)) { var v0 = RW.vpx + ',' + RW.vpy; return v0 + ' ' + v0 + ' ' + v0 + ' ' + v0; }
     var cf = RW.vpx + RW.tilt * g.of, cn = RW.vpx + RW.tilt * g.on, hf = RW.wk * g.of / 2, hn = RW.wk * g.on / 2, yf = RW.vpy + g.of, yn = RW.vpy + g.on;
     return r1(cf - hf) + ',' + r1(yf) + ' ' + r1(cf + hf) + ',' + r1(yf) + ' ' + r1(cn + hn) + ',' + r1(yn) + ' ' + r1(cn - hn) + ',' + r1(yn);
+  }
+
+  /* ── the storyboard as plain pure functions of p, testable without the DOM ── */
+  function kf(t, p) {
+    if (p <= t[0][0]) return t[0][1];
+    for (var i = 1; i < t.length; i++) if (p <= t[i][0]) { var a = t[i - 1], b = t[i]; return a[1] + (b[1] - a[1]) * ss(a[0], b[0], p); }
+    return t[t.length - 1][1];
+  }
+  var N = 4000;
+  /* altimeter: per-segment scale tau (story minutes per unit p) chosen so each segment lands exactly on its altitude; alt = field + integral of vsi*tau */
+  var seg = (function () {
+    var out = [], A = K.fieldAlt, i, s, I, I2;
+    function integ(a, b) { var sum = 0, k0 = Math.round(a * N), k1 = Math.round(b * N), k; for (k = k0; k < k1; k++) sum += kf(K.vsi, (k + 0.5) / N) / N; return sum; }
+    for (i = 0; i < K.altSeg.length; i++) {
+      s = K.altSeg[i]; I = integ(s.a, s.b);
+      var tau, dA;
+      if (s.via) { I2 = integ(s.a, s.via); tau = s.dA / I2; dA = tau * I; }
+      else { dA = s.end !== undefined ? s.end - A : s.dA; tau = dA / I; }
+      out.push({ a: s.a, b: s.b, tau: tau, A0: A }); A += dA;
+    }
+    return out;
+  })();
+  var cum = (function () {
+    var t = [0], s = 0, i, m, j;
+    for (i = 0; i < N; i++) {
+      m = (i + 0.5) / N; for (j = 0; j < seg.length; j++) if (m >= seg[j].a && m < seg[j].b) { s += kf(K.vsi, m) * seg[j].tau / N; break; }
+      t.push(s);
+    }
+    return t;
+  })();
+  var gt = (function () {
+    var t = [0], s = 0, i, m;
+    for (i = 0; i < N; i++) { m = (i + 0.5) / N; if ((m >= 0.10 && m <= 0.20) || m >= 0.955) s += kf(K.asi, m) / N; t.push(s); }
+    return t;
+  })();
+  function tab(t, p) { var x = clamp(p, 0, 1) * N, i = Math.min(N - 1, Math.floor(x)); return t[i] + (t[i + 1] - t[i]) * (x - i); }
+  function zoomOf(z, p) { return z[2] + (z[3] - z[2]) * ss(z[0], z[1], p); }
+  function gate(p) { return ss(K.air[0][0], K.air[0][1], p) * (1 - ss(K.air[1][0], K.air[1][1], p)); }
+
+  function story(p) {
+    var s = {}, c = K.plate, i, v, ev, d;
+    s.asi = kf(K.asi, p); s.thr = kf(K.thr, p); s.rpm = kf(K.rpm, p); s.hdg = kf(K.hdg, p); s.pitch = kf(K.pitch, p);
+    s.vsi = clamp(kf(K.vsi, p), -2000, 2000); s.alt = K.fieldAlt + tab(cum, p);
+    s.dy = s.pitch / K.pitchDeg * K.pitchBoxFrac * K.boxH / K.wrapH * 100;      // % of wrapper height
+    s.p1 = p < 0.5 ? 1 - ss(c.airOut[0], c.airOut[1], p) : ss(c.swap3[0], c.swap3[1], p);
+    s.p2 = ss(c.lonIn[0], c.lonIn[1], p) * (1 - ss(c.swap1[0], c.swap1[1], p));
+    s.p3 = ss(c.swap1[0], c.swap1[1], p) * (1 - ss(c.swap2[0], c.swap2[1], p));
+    s.p4 = ss(c.swap2[0], c.swap2[1], p) * (1 - ss(c.swap3[0], c.swap3[1], p));
+    s.z1 = p < 0.5 ? 1 + (K.zoom.air1[3] - 1) * ss(K.zoom.air1[0], K.zoom.air1[1], p) * (1 - ss(0.28, 0.30, p)) : zoomOf(K.zoom.fin, p);
+    s.z2 = zoomOf(K.zoom.lon, p); s.z3 = zoomOf(K.zoom.alp, p); s.z4 = zoomOf(K.zoom.hk, p);
+    s.veil = 0; s.clo = 0; s.cl = 0;
+    for (i = 0; i < K.veilAt.length; i++) {
+      v = K.veilAt[i];
+      s.veil = Math.max(s.veil, ss(v - K.veilRamp[0], v - K.veilRamp[1], p) * (1 - ss(v + K.veilRamp[1], v + K.veilRamp[0], p)));
+      s.clo = Math.max(s.clo, ss(v - K.cloudRamp[0], v - K.cloudRamp[1], p) * (1 - ss(v + K.cloudRamp[1], v + K.cloudRamp[0], p)));
+      if (Math.abs(p - v) < K.cloudWin) s.cl = (p - (v - K.cloudWin)) / (2 * K.cloudWin);
+    }
+    ev = p < 0.57 ? K.veilAt[0] : p < 0.75 ? K.veilAt[1] : K.veilAt[2];
+    s.vd = K.veilDriftPx * (2 * clamp((p - (ev - 0.025)) / 0.05, 0, 1) - 1);
+    s.rwo = p < 0.5 ? 1 - ss(K.rwFade[0], K.rwFade[1], p) : ss(K.rwIn[0], K.rwIn[1], p);
+    s.rws = p < 0.5 ? 1 - (1 - K.rwFar) * ss(0.27, 0.30, p) : K.rwFar + (1 - K.rwFar) * ss(K.rwScale[0], K.rwScale[1], p);
+    s.rwdy = K.rwDrop * ss(0.16, K.rwFade[1], p) * (1 - ss(0.82, 0.84, p));
+    s.travel = K.dashSpeed * tab(gt, p);
+    s.gate = gate(p);
+    d = ss(K.prop[0], K.prop[1], p); s.blade = d; s.disc = 1 - d;
+    return s;
   }
 
   /* ── the module ── */
@@ -210,16 +246,18 @@
     C = ctx;
     var s = story(p), reduced = !!ctx.reduced;
     if (start.on && p > 0.0005) endStart();
-    var gate = s.gate, bankW = cmd * gate;
+    var gt = s.gate, bankW = cmd * gt;
     var run = start.on ? start.t : 1, ek = start.on ? 1 - run * run * (3 - 2 * run) : 0;
 
-    put(null, '--ck-p1', r3(s.p1)); put(null, '--ck-p2', r3(s.p2)); put(null, '--ck-p3', r3(s.p3));
+    put(null, '--ck-p1', r3(s.p1)); put(null, '--ck-p2', r3(s.p2)); put(null, '--ck-p3', r3(s.p3)); put(null, '--ck-p4', r3(s.p4));
+    put(null, '--ck-z1', r3(reduced ? 1 : s.z1)); put(null, '--ck-z2', r3(reduced ? 1 : s.z2));
+    put(null, '--ck-z3', r3(reduced ? 1 : s.z3)); put(null, '--ck-z4', r3(reduced ? 1 : s.z4));
     put(null, '--ck-veil', r3(s.veil));
-    put(null, '--ck-vd', r1(s.vd));
+    put(null, '--ck-vd', r1(reduced ? 0 : s.vd));
     put(null, '--ck-clo', r3(s.clo)); put(null, '--ck-cl', r3(reduced ? 0.5 : s.cl));
     put(null, '--ck-dy', r3(reduced ? 0 : s.dy));
     put(null, '--ck-wrap-rot', r3(reduced ? 0 : -bankW * K.worldBankGain));
-    put(null, '--ck-rw-o', r3(s.rwo)); put(null, '--ck-rw-dy', r1(reduced ? 0 : s.rwdy));
+    put(null, '--ck-rw-o', r3(s.rwo)); put(null, '--ck-rw-dy', r1(reduced ? 0 : s.rwdy)); put(null, '--ck-rw-s', r3(s.rws));
     put(null, '--ck-thr', r3(s.thr));
     put(null, '--ck-asi', r1(s.asi)); put(null, '--ck-rpm', r1(s.rpm));
     put(null, '--ck-alt', r1(s.alt)); put(null, '--ck-vsi', r1(s.vsi));
@@ -227,8 +265,9 @@
     put(null, '--ck-ai-roll', r3(bankW)); put(null, '--ck-ai-erect', r3(K.startTilt * ek));
     put(null, '--ck-tc', r3(bankW));
     put(null, '--ck-yoke', r3(cmd * K.yokeGain));
-    put(null, '--ck-blade', r3(start.on ? 1 - ss(0.3, 0.75, run) : 0));
-    put(null, '--ck-disc', r3(start.on ? ss(0.3, 0.75, run) : 1));
+    /* engine-start beat: blades show while the disc builds; at the other end the disc gives way to stopped blades (p >= prop[1]) */
+    put(null, '--ck-blade', r3(start.on ? Math.max(s.blade, 1 - ss(0.3, 0.75, run)) : s.blade));
+    put(null, '--ck-disc', r3(start.on ? Math.min(s.disc, ss(0.3, 0.75, run)) : s.disc));
 
     if (s.rwo > 0.001) {
       var tr = reduced ? 0 : s.travel;
@@ -240,16 +279,16 @@
     }
 
     if (el.yoke) {
-      var vn = String(Math.round(cmd)), vt = yokeText(cmd, p >= K.groundP);
+      var vn = String(Math.round(cmd)), vt = yokeText(cmd, gt > 0.5);
       if (vn !== ariaNow) { ariaNow = vn; el.yoke.setAttribute('aria-valuenow', vn); }
       if (vt !== ariaText) { ariaText = vt; el.yoke.setAttribute('aria-valuetext', vt); }
     }
     if (el.thr) {
-      var air = p >= K.groundP;
-      if (thrShown !== air) {
-        thrShown = air;
-        el.thr.hidden = air;
-        if (air) el.thr.setAttribute('inert', ''); else el.thr.removeAttribute('inert');
+      var cue = p < K.cueEnd;
+      if (thrShown !== cue) {
+        thrShown = cue;
+        el.thr.hidden = !cue;
+        if (!cue) el.thr.setAttribute('inert', ''); else el.thr.removeAttribute('inert');
       }
     }
   }
@@ -264,10 +303,10 @@
     if (el.thr) el.thr.addEventListener('click', function () {
       /* the button hides once the aircraft is airborne: hand focus to the yoke first so it is not dropped to <body> */
       if (el.yoke && document.activeElement === el.thr) { try { el.yoke.focus({ preventScroll: true }); } catch (x) {} }
-      if (C.p < K.groundP && C.scrollToProgress) C.scrollToProgress(K.scrollTarget, true);
+      if (C.p < K.cueEnd && C.scrollToProgress) C.scrollToProgress(K.scrollTarget, true);
     });
     if (ctx.p === 0 && !ctx.reduced) beginStart();
   }
 
-  (window.POV = window.POV || {}).cockpit = { init: init, render: render, _story: story, _K: K, _dash: dashGeom, _quad: dashQuad, _key: keyQuad, _RW: RW };
+  (window.POV = window.POV || {}).cockpit = { init: init, render: render, _story: story, _K: K, _gate: gate, _dash: dashGeom, _quad: dashQuad, _key: keyQuad, _RW: RW };
 })();

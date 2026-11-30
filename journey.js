@@ -3,7 +3,7 @@
    module (window.POV[name]) from one rAF-coalesced render. No timers at idle, no loop when nothing moves. */
 (function () {
   'use strict';
-  var VERSION = '2.0.0';
+  var VERSION = '2.1.0';
   var root = document.documentElement;
   var win = window;
   var acts = [];
@@ -14,6 +14,8 @@
   var reducedMQ = null, compactMQ = null;
   var state = { reduced: false, compact: false };
   var anim = null; // the one running scrollToProgress animation
+  var INTRO_FADE = 0.09; // pin progress over which the intro fades out (the first note arrives at 0.10)
+  var rail = null, railCode = null, railLabel = null, railProg = '', railOff = null;
 
   function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
   function ih() { return win.innerHeight || root.clientHeight || 1; }
@@ -47,7 +49,7 @@
   }
   function failAct(a, err) {
     a.failed = true;
-    try { clearAct(a); a.el.setAttribute('data-pov-failed', ''); } catch (e) { /* ignore */ }
+    try { clearAct(a); clearChapters(a); a.el.setAttribute('data-pov-failed', ''); } catch (e) { /* ignore */ }
     try { if (win.console && console.warn) console.warn('[journey] act "' + a.name + '" switched off:', err); } catch (e2) { /* ignore */ }
   }
 
@@ -66,8 +68,19 @@
       dirty: true,
       failed: false,
       inited: false,
-      ctx: null
+      ctx: null,
+      chapters: [],  // pinned acts: the intro and the notes, from data-chapter / data-from / data-to
+      chId: '',
+      introOp: ''
     };
+    if (a.mode === 'pin') {
+      var cs = el.querySelectorAll('[data-chapter][data-from][data-to]');
+      for (var ci = 0; ci < cs.length; ci++) {
+        var c = cs[ci], from = parseFloat(c.getAttribute('data-from')), to = parseFloat(c.getAttribute('data-to'));
+        if (!(from >= 0) || !(to > from)) continue;
+        a.chapters.push({ el: c, id: c.getAttribute('data-chapter'), from: from, to: to, code: c.getAttribute('data-code') || '', label: c.getAttribute('data-label') || '', intro: c.getAttribute('data-chapter') === 'intro' });
+      }
+    }
     var ctx = {
       act: el,
       scene: a.scene,
@@ -83,23 +96,74 @@
     return a;
   }
 
-  /* the pinned figure must fit above the DEP block on a phone: tell CSS how tall everything that is not the box is */
+  /* the pinned figure must fit above the note on a phone or tablet: tell CSS how tall everything that is not the box is.
+     The intro and the five notes share one grid cell, so the tallest of them sets it; the caption is read on resize only
+     (observing it would feed back through the figure width). */
   function observeCopy(a) {
-    var copy = a.el.querySelector('.stage-copy');
-    if (!copy) return;
+    var stage = a.el.querySelector('.stage');
     var cap = a.el.querySelector('.pov-cap');
+    var items = [];
+    for (var i = 0; i < a.chapters.length; i++) items.push(a.chapters[i].el);
+    if (!stage || !items.length) return;
     function measure() {
       try {
-        var h = copy.offsetHeight + (cap ? cap.offsetHeight + 8 : 0) + 14 + 24 + 6;
-        a.el.style.setProperty('--copy-h', h + 'px');
+        var h = 0, k;
+        for (k = 0; k < items.length; k++) if (items[k].offsetHeight > h) h = items[k].offsetHeight;
+        var cs = win.getComputedStyle(stage);
+        var pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+        var gap = parseFloat(cs.rowGap) || 14;
+        a.el.style.setProperty('--copy-h', Math.ceil(h + (cap ? cap.offsetHeight + parseFloat(win.getComputedStyle(cap).marginTop || 0) : 0) + gap + pad + 6) + 'px');
       } catch (e) { /* ignore */ }
     }
     measure();
-    if (win.ResizeObserver) { try { var ro = new ResizeObserver(measure); ro.observe(copy); if (cap) ro.observe(cap); } catch (e) { /* ignore */ } }
-    else win.addEventListener('resize', measure, { passive: true });
+    if (win.ResizeObserver) { try { var ro = new ResizeObserver(measure); for (var j = 0; j < items.length; j++) ro.observe(items[j]); } catch (e2) { /* ignore */ } }
+    win.addEventListener('resize', measure, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure, function () {});
+  }
+
+  /* ── chapters (pinned acts): the note for this p is .visible and not inert; the rest are hidden and inert ── */
+  function clearChapters(a) {
+    try {
+      for (var i = 0; i < a.chapters.length; i++) a.chapters[i].el.removeAttribute('inert');
+      a.el.style.removeProperty('--intro-opacity');
+      a.el.removeAttribute('data-chapter');
+    } catch (e) { /* ignore */ }
+    a.chId = ''; a.introOp = '';
+  }
+  function chapterAt(a, p) {
+    var cs = a.chapters, i;
+    for (i = 0; i < cs.length; i++) if (p >= cs[i].from && p < cs[i].to) return cs[i];
+    return p >= 1 ? cs[cs.length - 1] : cs[0];
+  }
+  function updateChapters(a, p, rect, vh) {
+    var cs = a.chapters;
+    if (!cs.length) return;
+    var cur = chapterAt(a, p);
+    var op = String(Math.round((1 - clamp01(p / INTRO_FADE)) * 1000) / 1000);
+    if (op !== a.introOp) { a.introOp = op; a.el.style.setProperty('--intro-opacity', op); }
+    if (cur.id !== a.chId) {
+      a.chId = cur.id;
+      for (var i = 0; i < cs.length; i++) {
+        var on = cs[i] === cur;
+        cs[i].el.classList.toggle('visible', on);
+        if (on) cs[i].el.removeAttribute('inert'); else cs[i].el.setAttribute('inert', '');
+      }
+      a.el.setAttribute('data-chapter', cur.id);
+      if (railCode) railCode.textContent = cur.code;
+      if (railLabel) railLabel.textContent = cur.label;
+    }
+    if (rail) {
+      var pr = Math.round(clamp01(p) * 1000) / 10 + '%';
+      if (pr !== railProg) { railProg = pr; rail.style.setProperty('--journey-progress', pr); }
+      var off = rect.bottom < vh * 0.6;
+      if (off !== railOff) { railOff = off; rail.classList.toggle('is-off', off); }
+    }
   }
 
   function initActs() {
+    rail = document.querySelector('.journey-rail');
+    railCode = rail && rail.querySelector('.journey-code');
+    railLabel = rail && rail.querySelector('.journey-chapter');
     var els = document.querySelectorAll('.act[data-act]');
     var reg = win.POV || {};
     for (var i = 0; i < els.length; i++) {
@@ -140,6 +204,7 @@
       if (a.failed || !a.mod || !a.scene || typeof a.mod.render !== 'function') continue;
       if (!near[i]) { if (force) a.dirty = true; continue; }
       var p = progress(a, rects[i], vh);
+      if (a.mode === 'pin' && a.chapters.length) { try { updateChapters(a, p, rects[i], vh); } catch (ec) { clearChapters(a); a.chapters = []; } }
       if (!force && !a.dirty && p === a.lastP) continue;
       a.dirty = false;
       a.lastP = p;
@@ -168,7 +233,7 @@
   function bail(err) {
     dead = true;
     try { if (win.console && console.error) console.error('[journey] engine off:', err); } catch (e) { /* ignore */ }
-    for (var i = 0; i < acts.length; i++) { try { clearAct(acts[i]); } catch (e2) { /* ignore */ } }
+    for (var i = 0; i < acts.length; i++) { try { clearAct(acts[i]); clearChapters(acts[i]); } catch (e2) { /* ignore */ } }
     root.classList.remove('pov-on', 'pov-ready');
     root.classList.add('no-pov');
   }

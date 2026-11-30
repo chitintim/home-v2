@@ -297,7 +297,7 @@ function bindEggs() {
   const rain = $('rain'), rs = $('rainS'); if (rain) { rain.addEventListener('click', makeItRain); const sm = rain.querySelector('small'); if (sm) setText(sm, sOr(RAIN.remark, sm.textContent)); } if (rs) { rs.textContent = RAIN_ST; rs.dataset.cls = ''; }
   addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || !e.key || e.key.length !== 1) return; buf = (buf + e.key.toLowerCase()).slice(-6); if (buf === 'powder') { buf = ''; makeItRain(); } }); // no preventDefault: the game's keys are its own
   if (bigEl) bigEl.addEventListener('click', () => { unit++; tickCountdown(); });
-  const rows = $('rows'); if (rows) rows.addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (!b) return; if (b.dataset.id === 'ldn') { leaveMode = !leaveMode; tickClocks(); } else if (b.dataset.id === 'glf') renderGolf(true); });
+  const rows = $('main'); if (rows) rows.addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (!b) return; if (b.dataset.id === 'ldn') { leaveMode = !leaveMode; tickClocks(); } else if (b.dataset.id === 'glf') renderGolf(true); });
 }
 /* .screen.running: the canvas only swallows vertical touch scrolling mid-run (styles.css). game.js hides both overlays while a run
    is on and shows one when it is not, so the overlays' hidden attribute is the state, and the canvas itself is never touched here. */
