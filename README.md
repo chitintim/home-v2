@@ -1,6 +1,5 @@
-# Tim Lam — Departures (v2 preview)
+# Tim Lam — home page mock-ups
 
-Preview build of the next version of [chitintim.github.io](https://chitintim.github.io/).
-Plain HTML, CSS and JavaScript; no build step.
+Static design sketches for the next version of [chitintim.github.io](https://chitintim.github.io/).
 
-Preview: https://chitintim.github.io/home-v2/
+https://chitintim.github.io/home-v2/

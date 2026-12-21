@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tim Lam — three directions</title>
+<style>
+  :root { --paper:#f5f2eb; --ink:#142c40; --muted:#61707a; --marine:#0b4f8a; --line:rgba(20,44,64,.18);
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    --sans:"Avenir Next",Avenir,"Helvetica Neue",Helvetica,Arial,sans-serif; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--paper); color:var(--ink); font-family:var(--sans); font-size:17px; line-height:1.55;
+    padding:clamp(24px,5vw,72px); -webkit-font-smoothing:antialiased; }
+  main { max-width:1180px; margin:0 auto; }
+  .k { font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:var(--marine); font-weight:600; }
+  h1 { font-family:var(--serif); font-weight:400; font-size:clamp(44px,7vw,84px); line-height:1.02; letter-spacing:-.02em; margin:14px 0 18px; }
+  .lede { max-width:46ch; color:var(--muted); }
+  section { border-top:1px solid var(--line); margin-top:clamp(40px,6vw,72px); padding-top:clamp(24px,3vw,36px); }
+  h2 { font-family:var(--serif); font-weight:400; font-size:clamp(30px,4vw,44px); line-height:1.1; letter-spacing:-.01em; margin:8px 0 10px; }
+  section p { max-width:60ch; color:var(--muted); }
+  .shots { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-top:24px; }
+  .shots a { display:block; color:inherit; text-decoration:none; }
+  .shots img { display:block; width:100%; height:auto; border:1px solid var(--line); }
+  .shots span { display:block; margin-top:8px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .shots a:hover span, .shots a:focus-visible span { color:var(--ink); }
+  a:focus-visible { outline:2px solid var(--marine); outline-offset:4px; }
+  footer { margin-top:clamp(48px,7vw,88px); padding-top:20px; border-top:1px solid var(--line); font-size:14px; color:var(--muted); max-width:70ch; }
+  @media (max-width:640px) { .shots { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <p class="k">Home page · mock-ups · 21 Dec 2026</p>
+  <h1>Three directions.</h1>
+  <p class="lede">Static screens only: nothing moves yet. Each direction has a first screen and one chapter. Tap a picture to open the real page at your screen size.</p>
+
+  <section>
+    <p class="k">A</p>
+    <h2>The snow globe</h2>
+    <p>The scene inside changes with each chapter. Shake it and it snows. Your live snow figures would decide how hard.</p>
+    <div class="shots">
+      <a href="a-globe-hero.html"><img src="shots/a-globe-hero-d.png" width="1440" height="900" alt="Snow globe direction, first screen: the name Tim Lam beside a snow globe holding an Alpine scene."><span>First screen</span></a>
+      <a href="a-globe-chapter.html"><img src="shots/a-globe-chapter-d.png" width="1440" height="900" alt="Snow globe direction, London chapter: the heading I make slides for a living beside a globe holding London in the rain."><span>A chapter</span></a>
+    </div>
+  </section>
+
+  <section>
+    <p class="k">B</p>
+    <h2>The goggles</h2>
+    <p>The lens reflects wherever you are: the Alps, a London desk, a cockpit, the rough. It fogs, and you wipe it.</p>
+    <div class="shots">
+      <a href="b-goggles-hero.html"><img src="shots/b-goggles-hero-d.png" width="1440" height="900" alt="Goggles direction, first screen: the name Tim Lam beside ski goggles whose blue lens reflects the Alps."><span>First screen</span></a>
+      <a href="b-goggles-chapter.html"><img src="shots/b-goggles-chapter-d.png" width="1440" height="900" alt="Goggles direction, London chapter: the heading I make slides for a living beside goggles reflecting an office desk and the London skyline."><span>A chapter</span></a>
+    </div>
+  </section>
+
+  <section>
+    <p class="k">C</p>
+    <h2>One instrument</h2>
+    <p>A single flight dial that becomes a different instrument each chapter, each one measuring your life wrongly.</p>
+    <div class="shots">
+      <a href="c-instrument-hero.html"><img src="shots/c-instrument-hero-d.png" width="1440" height="900" alt="Instrument direction, first screen: the name Tim Lam beside a large attitude indicator, slightly banked."><span>First screen</span></a>
+      <a href="c-instrument-chapter.html"><img src="shots/c-instrument-chapter-d.png" width="1440" height="900" alt="Instrument direction, Alps chapter: the heading Skiing: it's an addiction and that's fine beside an altimeter labelled days since skiing."><span>A chapter</span></a>
+    </div>
+  </section>
+
+  <footer>These are sketches to choose from, drawn in code. The pictures inside the globe and the lens would be redrawn as proper ink illustrations once a direction is picked.</footer>
+</main>
+</body>
+</html>

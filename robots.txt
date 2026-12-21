@@ -1,3 +1,0 @@
-# Everyone is welcome. Even the bots. Especially the bots — they're the only ones who read the whole thing.
-User-agent: *
-Allow: /
