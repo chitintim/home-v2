@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f5f2eb">
+<title>Tim Lam: the left seat (stills)</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --paper: #f5f2eb; --ink: #142c40; --muted: #61707a; --blue: #0b4f8a;
+  --line: rgba(20, 44, 64, .18);
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: "Avenir Next", Avenir, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --page: min(1280px, calc(100vw - 96px));
+
+  /* To drop in a new surround: change the src of the .surround images, then these three values.
+     --ratio is the image's width / height. --glass is the box (top right bottom left) that covers all the
+     glass and stays under the frame. --glass-shape keeps the view's corners behind the frame. */
+  --ratio: 1600 / 1240;
+  --glass: 6.77% 5.5% 12.58% 4%;
+  --glass-shape: polygon(16.3% 4.6%, 38.4% 0.0%, 66.7% 0.4%, 87.4% 5.6%, 93.0% 9.6%, 93.9% 16.6%, 97.1% 39.6%, 99.2% 61.6%, 100.0% 90.1%, 52.2% 87.6%, 2.5% 96.6%, 0.8% 89.6%, 2.5% 67.6%, 5.9% 37.6%, 10.4% 14.1%, 12.2% 8.6%);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 17px; line-height: 1.65; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 6px; }
+
+.site-header { position: absolute; z-index: 3; inset: 0 0 auto; width: var(--page); height: 110px; margin: auto; display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.wordmark { font-family: var(--serif); font-size: 35px; font-weight: bold; line-height: 1; }
+.wordmark span, h1 span { color: var(--blue); }
+
+.stage { position: relative; width: var(--page); min-height: 100svh; margin: auto; padding: 65px 0 82px; display: grid; grid-template-columns: .92fr 1.08fr; align-items: center; gap: 52px; }
+.stage.first { padding-top: 175px; padding-bottom: 40px; }
+
+.eyebrow { margin: 0 0 25px; color: var(--blue); font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
+h1 { margin: 0 0 42px -1px; font-family: var(--serif); font-size: clamp(90px, 9.6vw, 146px); font-weight: 400; letter-spacing: -.075em; line-height: .85; white-space: nowrap; }
+.intro { max-width: 470px; margin: 0; font-size: 18px; line-height: 1.75; }
+.links { margin: 35px 0 0; }
+.links a { padding-bottom: 3px; border-bottom: 1px solid var(--ink); font-size: 13px; font-weight: 600; }
+.links span { margin-left: 15px; color: var(--blue); }
+
+.note, .intro { text-wrap: pretty; }
+.kicker { margin: 0; color: var(--blue); font-size: 10px; font-weight: 600; letter-spacing: .17em; text-transform: uppercase; }
+h2 { margin: 18px 0 0; font-family: var(--serif); font-size: clamp(34px, 4vw, 58px); font-weight: 400; letter-spacing: -.035em; line-height: 1.12; }
+.note { max-width: 390px; margin: 22px 0 0; color: var(--muted); font-size: 16px; line-height: 1.65; }
+.london .copy { padding: 0 0 110px 5%; }
+.alps .copy { padding: 150px 0 0; }
+
+.seat { justify-self: end; position: relative; width: min(108%, calc((100svh - 230px) * 1.29)); margin: 0; aspect-ratio: var(--ratio); }
+.view { position: absolute; inset: var(--glass); overflow: hidden; background: #fff; clip-path: var(--glass-shape); }
+.view img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.surround { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+@media (max-width: 1000px) {
+  :root { --page: calc(100vw - 56px); }
+  .intro { font-size: 16px; }
+}
+@media (max-width: 720px) {
+  :root { --page: calc(100vw - 40px); }
+  .site-header { height: 80px; }
+  .wordmark { font-size: 29px; }
+  .stage, .stage.first { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0; padding: 40px 0; }
+  .stage.first { padding: 110px 0 30px; justify-content: flex-start; }
+  .seat { order: -1; align-self: center; width: calc(100% + 28px); margin: 0 -14px 40px; }
+  .first .copy { display: contents; }
+  .first .eyebrow { order: -3; margin-bottom: 20px; font-size: 10px; line-height: 1.7; }
+  .first h1 { order: -2; margin-bottom: 30px; font-size: clamp(76px, 24.5vw, 112px); }
+  .first .seat { margin-bottom: 28px; }
+  .intro { font-size: 15px; line-height: 1.65; }
+  .links { margin-top: 22px; }
+  .london .copy, .alps .copy { padding: 0; }
+  h2 { font-size: 32px; }
+  .note { max-width: 330px; font-size: 14px; }
+}
+</style>
+</head>
+<body>
+<header class="site-header"><a class="wordmark" href="#top" aria-label="Tim, back to top">T<span>.</span></a></header>
+<main id="top">
+  <section class="stage first">
+    <div class="copy">
+      <p class="eyebrow">Hong Kong → London · all gear, no idea</p>
+      <h1>Tim Lam<span>.</span></h1>
+      <p class="intro">Jack of all trades, master of absolutely none. I make slides for a living (kill me), ski whenever possible and fly real planes, badly.</p>
+      <p class="links"><a href="https://github.com/chitintim">GitHub <span aria-hidden="true">↗</span></a></p>
+    </div>
+    <figure class="seat">
+      <div class="view"><img src="../art/sprites/seat/view-hongkong.webp" alt="Hong Kong harbour from the air, through the windscreen of a light aircraft" width="2000" height="1380"></div>
+      <img class="surround" src="../art/sprites/seat/surround.svg" alt="">
+    </figure>
+  </section>
+  <section class="stage london">
+    <div class="copy">
+      <p class="kicker">01 · London</p>
+      <h2>I make slides<br>for a living.</h2>
+      <p class="note">Down there, somewhere. Management consultant. Ex-Rolls-Royce (jets, not the cars).</p>
+    </div>
+    <figure class="seat">
+      <div class="view"><img src="../art/sprites/seat/view-london.webp" alt="London and the Thames from the air" width="2000" height="1380"></div>
+      <img class="surround" src="../art/sprites/seat/surround.svg" alt="">
+    </figure>
+  </section>
+  <section class="stage alps">
+    <div class="copy">
+      <p class="kicker">02 · The Alps</p>
+      <h2>I’d rather<br>be skiing.</h2>
+      <p class="note">Perpetually obsessed. It’s an addiction and that’s fine.</p>
+    </div>
+    <figure class="seat">
+      <div class="view"><img src="../art/sprites/seat/view-alps.webp" alt="A range of snowy Alps filling the windscreen" width="2000" height="1380"></div>
+      <img class="surround" src="../art/sprites/seat/surround.svg" alt="">
+    </figure>
+  </section>
+</main>
+</body>
+</html>

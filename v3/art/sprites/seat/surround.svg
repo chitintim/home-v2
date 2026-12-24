@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 1240" width="1600" height="1240">
+<!-- Stand-in windscreen surround. Glass is transparent; the view sits behind it (see v3/mockups/seat.html). -->
+<defs>
+<path id="shell" d="M330 86C620 38 1030 44 1320 110C1396 128 1432 168 1450 238C1500 440 1530 660 1540 900C1544 1000 1500 1052 1418 1036C1130 986 500 1000 196 1090C108 1114 52 1072 58 976C74 720 122 430 196 196C218 126 262 96 330 86Z"/>
+<path id="pl" d="M372 150C570 116 770 108 916 114C952 116 968 134 971 170L1000 1180L100 1180C122 820 176 480 252 222C268 172 312 160 372 150Z"/>
+<path id="pr" d="M1082 122C1180 130 1250 142 1306 154C1360 166 1384 194 1396 250C1444 460 1474 680 1484 1180L1082 1180L1049 172C1048 136 1056 120 1082 122Z"/>
+<path id="coam" d="M40 1000C200 942 430 908 640 898C860 888 1200 890 1560 958V1240H40Z"/>
+<path id="nose" d="M700 940C742 868 800 824 884 806C980 788 1080 788 1172 806C1262 826 1322 872 1364 950Z"/>
+<clipPath id="cs"><use xlink:href="#shell"/></clipPath>
+<clipPath id="cg"><use xlink:href="#pl"/><use xlink:href="#pr"/></clipPath>
+<mask id="hole" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="1240"><rect width="1600" height="1240" fill="#fff"/><use xlink:href="#pl" fill="#000"/><use xlink:href="#pr" fill="#000"/></mask>
+<mask id="out" maskUnits="userSpaceOnUse" x="0" y="0" width="1600" height="1240"><rect width="1600" height="1240" fill="#fff"/><use xlink:href="#shell" fill="#000"/></mask>
+</defs>
+<g fill="none" stroke-linejoin="round" stroke-linecap="round">
+<!-- outer hairline, as round her window -->
+<g mask="url(#out)"><use xlink:href="#shell" stroke="#3d4350" stroke-width="42"/><use xlink:href="#shell" stroke="#f5f2eb" stroke-width="37"/></g>
+<g clip-path="url(#cs)">
+  <!-- frame -->
+  <g mask="url(#hole)">
+    <use xlink:href="#shell" fill="#fff"/>
+    <use xlink:href="#shell" stroke="#3d4350" stroke-width="29"/><use xlink:href="#shell" stroke="#d3d2dc" stroke-width="25"/>
+    <use xlink:href="#pl" stroke="#3d4350" stroke-width="35"/><use xlink:href="#pr" stroke="#3d4350" stroke-width="35"/>
+    <use xlink:href="#pl" stroke="#eceef0" stroke-width="31"/><use xlink:href="#pr" stroke="#eceef0" stroke-width="31"/>
+  </g>
+  <g clip-path="url(#cg)">
+    <!-- depth of the frame round the glass -->
+    <use xlink:href="#pl" stroke="#272240" stroke-opacity=".11" stroke-width="24"/><use xlink:href="#pr" stroke="#272240" stroke-opacity=".11" stroke-width="24"/>
+    <!-- cowling -->
+    <use xlink:href="#nose" fill="#fff" stroke="#3d4350" stroke-width="5"/>
+    <path d="M752 950C800 888 866 858 944 850C1030 842 1104 844 1164 858C1236 874 1284 908 1312 956Z" fill="#e0dfe9"/>
+    <path d="M1030 792V900M842 820C822 842 810 866 804 898M1216 820C1240 842 1254 868 1260 900" stroke="#3d4350" stroke-width="2.4"/>
+    <path d="M896 822c36-7 74-10 112-11M1052 811c36 0 70 3 104 9" stroke="#3d4350" stroke-width="1.8" stroke-opacity=".7"/>
+  </g>
+  <use xlink:href="#pl" stroke="#3d4350" stroke-width="5.5"/><use xlink:href="#pr" stroke="#3d4350" stroke-width="5.5"/>
+  <!-- coaming -->
+  <use xlink:href="#coam" fill="#d9d8e2" stroke="#3d4350" stroke-width="5"/>
+  <path d="M40 1040C200 982 430 946 640 936C860 926 1200 928 1560 998V1240H40Z" fill="#fbfbfd" stroke="#3d4350" stroke-width="3"/>
+  <path d="M40 1056C200 998 430 962 640 952C860 942 1200 944 1560 1014" stroke="#3d4350" stroke-width="1.6" stroke-dasharray="9 7" stroke-opacity=".6"/>
+</g>
+<!-- sun visors, folded up -->
+<path id="v1" d="M322 176C312 176 307 184 309 194L322 250C325 262 334 268 348 266L888 226C902 224 908 216 906 203L900 150C898 139 890 134 878 135Z" fill="#cfceda" transform="translate(3 9)"/>
+<path d="M322 176C312 176 307 184 309 194L322 250C325 262 334 268 348 266L888 226C902 224 908 216 906 203L900 150C898 139 890 134 878 135Z" fill="#fdfdfe" stroke="#3d4350" stroke-width="4.4"/>
+<path d="M332 191L880 149M344 252L886 212" stroke="#3d4350" stroke-width="1.5" stroke-opacity=".6"/>
+<path d="M1110 142C1101 141 1097 147 1098 156L1104 206C1106 217 1112 222 1123 223L1344 244C1356 245 1362 239 1360 228L1348 180C1345 169 1339 164 1329 163Z" fill="#cfceda" transform="translate(2 8)"/>
+<path d="M1110 142C1101 141 1097 147 1098 156L1104 206C1106 217 1112 222 1123 223L1344 244C1356 245 1362 239 1360 228L1348 180C1345 169 1339 164 1329 163Z" fill="#fdfdfe" stroke="#3d4350" stroke-width="4"/>
+<!-- screws -->
+<g stroke="#3d4350" stroke-width="2" fill="#fff"><circle cx="1008" cy="110" r="7"/><circle cx="1020" cy="420" r="6"/><circle cx="1030" cy="700" r="6"/><path d="M1004 114l8-8M1016 424l8-8M1026 704l8-8"/></g>
+<use xlink:href="#shell" stroke="#3d4350" stroke-width="6"/>
+</g>
+</svg>
