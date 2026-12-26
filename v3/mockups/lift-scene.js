@@ -630,7 +630,7 @@ function paintSnow(dt) {
   sctx.beginPath(); sctx.arc((q.x + .012 * Math.sin(q.a)) * W, q.y * H, (1.3 + 3.6 * q.n) * U, 0, 7); sctx.fill(); sctx.stroke(); }
 }
 function snowing(t) { snowRaf = 0; if (!raining || reduced.matches) return; paintSnow(clamp((t - snowT) / 1000, 0, .05)); snowT = t; snowRaf = requestAnimationFrame(snowing); }
-rainBtn.addEventListener('click', function () { raining = !raining; rainBtn.setAttribute('aria-pressed', raining); paintSnow(0); if (raining && !reduced.matches && !snowRaf) { snowT = performance.now(); snowRaf = requestAnimationFrame(snowing); } });
+rainBtn.addEventListener('click', function () { raining = !raining; rainBtn.setAttribute('aria-pressed', raining); var quip = $('quip'); if (quip) quip.hidden = !raining; paintSnow(0); if (raining && !reduced.matches && !snowRaf) { snowT = performance.now(); snowRaf = requestAnimationFrame(snowing); } });
 
 /* sprites; the rope stubs drawn on them are rubbed out */
 load('riders', 'chair-ahead', [[228, 0, 27, 49], [228, 77, 26, 50]]);

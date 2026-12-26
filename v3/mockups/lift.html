@@ -31,11 +31,32 @@ h2{margin:18px 0 0;font-size:clamp(34px,4vw,58px);letter-spacing:-.035em;line-he
 #b0 .eyebrow{font-size:11px;letter-spacing:.18em}
 #b0 .body{max-width:470px;margin:0;color:var(--ink);font-size:18px;line-height:1.75}
 #b6 h2{margin:0;font-size:clamp(30px,3.1vw,45px);line-height:1.18}
-.acts{display:flex;align-items:center;gap:34px;margin-top:32px}
+.acts{display:flex;align-items:center;flex-wrap:wrap;gap:14px 34px;margin-top:32px}
 .link,.snow{padding:0 0 3px;border:0;border-bottom:1px solid var(--ink);background:none;color:inherit;font:600 13px/1.65 var(--sans);cursor:pointer}
 .link span{margin-left:12px;color:var(--accent)}
 .snow{border-bottom-color:var(--line);color:var(--muted)}
 .snow[aria-pressed=true]{border-bottom-color:var(--accent);color:var(--accent)}
+
+.quip{margin:18px 0 0;font-family:var(--serif);font-style:italic;font-size:19px;color:var(--accent)}
+.quip[hidden]{display:none}
+/* The piste board: projects as runs. */
+.runs{border-top:1px solid var(--line);padding:clamp(72px,10vw,132px) 0 clamp(64px,8vw,104px)}
+.runs-in{width:var(--page);margin:auto}
+.run-list{list-style:none;margin:clamp(36px,5vw,64px) 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gap)}
+.run-list li{border-top:1px solid var(--line)}
+.run-list a{display:grid;grid-template-columns:44px 1fr;column-gap:20px;padding:26px 0 28px;height:100%}
+.disc{grid-row:1/4;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 15px/1 var(--sans);margin-top:3px}
+.disc.g{background:#2f7a52}.disc.b{background:var(--accent)}.disc.r{background:#b33a2f}.disc.k{background:var(--ink)}
+.run-n{font-family:var(--serif);font-size:clamp(24px,2.3vw,31px);letter-spacing:-.02em;line-height:1.2}
+.run-n .arr{font-family:var(--sans);font-size:.55em;color:var(--accent);margin-left:8px;display:inline-block;transition:transform .2s}
+.run-list a:hover .arr,.run-list a:focus-visible .arr{transform:translate(3px,-3px)}
+.run-list a:hover .run-n{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
+.run-d{color:var(--muted);font-size:15.5px;line-height:1.55;margin-top:6px;max-width:44ch}
+.run-m{margin-top:12px;color:var(--ink);font-weight:600;font-size:10px;letter-spacing:.16em;text-transform:uppercase;opacity:.72}
+.foot{border-top:1px solid var(--line);padding:30px 0 44px;color:var(--muted);font-size:13px}
+.foot .runs-in{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+@media (max-width:860px){.run-list{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.run-n .arr{transition:none}}
 
 /* Without JavaScript: the words, one after another, and no picture. */
 .view,.range,.snow{display:none}
@@ -112,10 +133,30 @@ h2{margin:18px 0 0;font-size:clamp(34px,4vw,58px);letter-spacing:-.035em;line-he
     <p class="body">Perpetually obsessed.</p></section>
    <section class="beat" id="b6"><h2>Find me on GitHub, where I commit crimes against code.</h2>
     <div class="acts"><a class="link" href="https://github.com/chitintim">GitHub <span aria-hidden="true">↗</span></a>
-    <button class="snow" id="rain" type="button" aria-pressed="false">Make it rain</button></div></section>
+    <a class="link" href="#runs">Pick a run <span aria-hidden="true">↓</span></a>
+    <button class="snow" id="rain" type="button" aria-pressed="false">Make it rain</button></div>
+    <p class="quip" id="quip" role="status" hidden>Rain? Absolutely not. Powder time!</p></section>
   </div>
  </div></div>
 </main>
+<section class="runs" id="runs" aria-labelledby="runs-h">
+ <div class="runs-in">
+  <p class="eyebrow">06 · The way down</p>
+  <h2 id="runs-h">Pick a run.</h2>
+  <p class="body">Things I’ve built lately, graded the way pistes are.</p>
+  <ol class="run-list">
+   <li><a href="https://chitintim.github.io/chinese-handwriting-app/"><span class="disc g" aria-hidden="true">1</span><span class="run-n"><span lang="zh-Hant">墨字帖</span> <span class="arr" aria-hidden="true">↗</span></span><span class="run-d">Chinese calligraphy tracing for e-ink tablets. Offline, no accounts.</span><span class="run-m">Green · opens in a browser</span></a></li>
+   <li><a href="https://chitintim.github.io/hkjc-race-day-guide/"><span class="disc g" aria-hidden="true">2</span><span class="run-n">The First Post <span class="arr" aria-hidden="true">↗</span></span><span class="run-d">How to read the odds board at a Hong Kong race day. Winning is your problem.</span><span class="run-m">Green · opens in a browser</span></a></li>
+   <li><a href="https://chitintim.github.io/veggie/"><span class="disc g" aria-hidden="true">3</span><span class="run-n">HK Veg <span class="arr" aria-hidden="true">↗</span></span><span class="run-d">Vegetarian Hong Kong, ranked by a score that distrusts five-star reviews.</span><span class="run-m">Green · opens in a browser</span></a></li>
+   <li><a href="https://chitintim.github.io/powder-atlas/"><span class="disc b" aria-hidden="true">4</span><span class="run-n">Powder Atlas <span class="arr" aria-hidden="true">↗</span></span><span class="run-d">Where the good powder is, and why. Early days, and not a safety rating.</span><span class="run-m">Blue · opens, still being built</span></a></li>
+   <li><a href="https://github.com/chitintim/keepsake"><span class="disc r" aria-hidden="true">5</span><span class="run-n">Keepsake <span class="arr" aria-hidden="true">↗</span></span><span class="run-d">Restores old, faded family photos on a Mac. Nothing leaves the Mac.</span><span class="run-m">Red · Mac app to install</span></a></li>
+   <li><a href="https://github.com/chitintim/utter-releases"><span class="disc r" aria-hidden="true">6</span><span class="run-n">Utter <span class="arr" aria-hidden="true">↗</span></span><span class="run-d">Type, and your Mac says it out loud. Offline, and it fixes the typos.</span><span class="run-m">Red · Mac app to install</span></a></li>
+   <li><a href="https://github.com/chitintim/meridian-epaper-clock"><span class="disc k" aria-hidden="true">7</span><span class="run-n">Meridian <span class="arr" aria-hidden="true">↗</span></span><span class="run-d">An e-paper clock with the lunar calendar and the weather. No app, no account.</span><span class="run-m">Black · bring your own e-paper</span></a></li>
+   <li><a href="https://github.com/chitintim/trips"><span class="disc k" aria-hidden="true">8</span><span class="run-n">Trips <span class="arr" aria-hidden="true">↗</span></span><span class="run-d">A group trip planner: who’s coming, who’s booked, who owes what.</span><span class="run-m">Black · invitation only</span></a></li>
+  </ol>
+ </div>
+</section>
+<footer class="foot"><div class="runs-in"><span>Tim Lam · all gear, no idea</span><a class="link" href="https://github.com/chitintim">The rest is on GitHub <span aria-hidden="true">↗</span></a></div></footer>
 <script src="lift-fg.js"></script>
 <script src="lift-scene.js"></script>
 </body>
