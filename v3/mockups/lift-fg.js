@@ -13,7 +13,7 @@
       anchor: [400, 408.28],              /* midpoint between the two ski tips */
       world: [0, -1.14, 1.50], dref: 1.5987, swing: 1 },
     { id: 'fg-lap', src: '../art/sprites/lift/fg-lap.webp',
-      box: [-200, 601, 1000, 1115.3],
+      box: [-139.4, 747.8, 940.6, 1309.4],
       anchor: [400, 838.79],              /* the bar, at its centre */
       world: [0, -0.42, 0.38], dref: 0.3272, swing: 0.35 }
   ];

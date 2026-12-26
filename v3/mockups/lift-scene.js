@@ -1,5 +1,6 @@
 /* The chairlift, seen from the rider's seat. One camera, one small world in metres.
-   Specification: v3/build/lift/PLAN.md. x right, y up, z forward; s = metres along the rope. */
+   Specification: v3/build/lift/PLAN.md. x right, y up, z forward; s = metres along the rope.
+   Three places on one rope: Hong Kong harbour, the Thames, the Alps, joined by cloud. */
 (function () {
 'use strict';
 var $ = function (id) { return document.getElementById(id); };
@@ -13,15 +14,17 @@ var lerp = function (a, b, t) { return a + (b - a) * t; };
 
 /* ---------- 1. the journey: scroll fraction to metres and pose ---------- */
 var AHEAD = { y: 0, z: 0, p: -8 }, STEEP = { y: 0, z: 0, p: -4 }, DOWN = { y: -0.06, z: 0.30, p: -50 }, CREST = { y: 0, z: 0, p: -5 };
-var TRAVEL = [[0, 0], [.13, 10], [.20, 28], [.34, 42], [.43, 85], [.53, 90], [.61, 132], [.74, 150], [.82, 228], [.90, 246], [1, 290]];
-var POSES = [[0, AHEAD], [.12, AHEAD], [.20, DOWN], [.52, DOWN], [.61, STEEP], [.74, STEEP], [.82, CREST], [1, CREST]];
+var TRAVEL = [[0, 0], [.05, 5], [.09, 16], [.13, 40], [.20, 62], [.25, 108], [.285, 134], [.32, 156], [.395, 170], [.46, 228], [.50, 262], [.535, 284],
+ [.565, 294], [.635, 301], [.68, 337], [.745, 342], [.80, 384], [.835, 408], [.89, 480], [.94, 498], [1, 542]];
+var POSES = [[0, AHEAD], [.53, AHEAD], [.57, DOWN], [.74, DOWN], [.80, STEEP], [.84, STEEP], [.89, CREST], [1, CREST]];
 /* fade in from, to; fade out from, to */
-var BEATS = [[-2, -1, .115, .14], [.17, .20, .335, .36], [.385, .41, .52, .545], [.60, .63, .735, .76], [.80, .825, .90, .92], [.935, .96, 2, 3]];
+var BEATS = [[-2, -1, .065, .085], [.105, .13, .20, .22], [.315, .34, .40, .425], [.55, .575, .63, .65], [.675, .695, .74, .76], [.87, .892, .94, .955], [.965, .982, 2, 3]];
 var LABELS = [
- 'The view from a chairlift seat just above the bottom station: the chair ahead with two riders, a lift tower and spruces up the slope',
- 'Looking down past your own skis at the piste five metres below',
+ 'The view from a chairlift seat leaving a pier: chairs going out over Hong Kong harbour towards the towers and the Peak',
+ 'High over the harbour, with a Star Ferry and a junk on the water and the Hong Kong skyline ahead',
+ 'Riding up the Thames towards Tower Bridge, with the Shard and the Gherkin behind it',
+ 'First snow: looking down past your own skis at the piste five metres below',
  'Looking down as the ground drops away into a gully, with treetops and small skiers far below',
- 'Looking up the steep part of the line, with a tower and empty chairs coming down',
  'The crest of the climb, with the Alps rising over the ridge',
  'The top station in the snow, with the whole Alps range behind it'];
 
@@ -45,11 +48,15 @@ function pose(f) {
 }
 
 /* ---------- 2. the line and the ground ---------- */
-var S0 = -12, S1 = 420, DS = .5, TOP = 318, ROPE = 2.6, SKI = 1.14;
+var S0 = -12, S1 = 672, DS = .5, TOP = 570, ROPE = 2.6, SKI = 1.14;
 var tabZ = [], tabR = [];
 /* The rope runs almost straight from tower to tower and changes angle only where a tower holds it:
    [tower, degrees after it]. Each span sags by about a quarter of a metre. */
-var LINE = [[S0, 8], [20, 11.5], [64, 23], [118, 23], [162, 23], [206, 14], [222, 5], [262, 3.5], [TOP, 0]];
+var A = 252; /* where the Alps ride's own metres begin */
+var LINE = [[S0, 6], [22, 6], [66, 6], [108, 8], [152, 1], [200, .6], [268, 11.5], [A + 64, 23], [A + 118, 23], [A + 162, 23], [A + 206, 14], [A + 222, 5], [A + 262, 3.5], [TOP, 0]];
+/* The two changes of place happen inside cloud. No tower stands within sight of either. */
+var SWAP1 = 130, SWAP2 = 280, HK = 0, LN = 1, AL = 2;
+function placeAt(s) { return s < SWAP1 ? HK : s < SWAP2 ? LN : AL; }
 function slope(s) {
  var i = 0; while (i < LINE.length - 1 && s >= LINE[i + 1][0]) i++;
  var a = LINE[0][1], k; for (k = 1; k < LINE.length; k++) a += (LINE[k][1] - LINE[k - 1][1]) * ss(LINE[k][0] - 4, LINE[k][0] + 4, s);
@@ -65,15 +72,18 @@ function slope(s) {
 })();
 function tab(t, s) { var k = clamp((s - S0) / DS, 0, t.length - 1.001), i = k | 0; return t[i] + (t[i + 1] - t[i]) * (k - i); }
 var Z = function (s) { return tab(tabZ, s); }, R = function (s) { return tab(tabR, s); };
-function clear(s) { /* metres of air under the skis */
+function clear(s) { /* metres of air under the skis, in the Alps ride's own metres */
  var g = (s - 92) / 14.5;
  return 4.4 + .7 * ss(0, 30, s) + 10.9 * Math.exp(-g * g / 2) + 1.6 * ss(128, 160, s) * (1 - ss(190, 226, s)) - 3.5 * ss(262, 312, s);
 }
-function ground(x, s) {
- var ax = Math.abs(x + 2), a = ss(7, 38, ax);
+function ground(x, sg) {
+ var s = sg - A, ax = Math.abs(x + 2), a = ss(7, 38, ax);
  var side = .06 * Math.max(0, ax - 12) * (1 - ss(200, 250, s));
- return R(s) - ROPE - SKI - clear(s) + side + a * (.9 * Math.sin(x / 17 + s / 31) + 1.3 * Math.sin(x / 41 + 1.3));
+ return R(sg) - ROPE - SKI - clear(s) + side + a * (.9 * Math.sin(x / 17 + s / 31) + 1.3 * Math.sin(x / 41 + 1.3));
 }
+
+/* water level: the rope leaves the pier 8 m up, and runs 25 m above the Thames */
+var SEA = R(0) - 8, THAMES = R(200) - 25, water = 0;
 
 /* ---------- 3. the camera ---------- */
 var W = 0, H = 0, F = 0, dpr = 1, sinP = 0, cosP = 1, Ey = 0, Ez = 0, U = 1;
@@ -85,8 +95,8 @@ function proj(x, y, z) {
 }
 
 /* ---------- 4. sprites: smaller copies for distance, paler with depth ---------- */
-var DIR = '../art/sprites/lift/', FADES = [0, .2, .38, .54], sprites = {};
-function load(name, src, clean) {
+var DIR = '../art/sprites/lift/', CITY = '../art/sprites/globe/', FADES = [0, .2, .38, .54], sprites = {};
+function load(name, src, clean, dir) {
  var im = new Image(), sp = sprites[name] = { ok: false, v: {} };
  im.onload = function () {
   var c = document.createElement('canvas'); c.width = sp.w = im.naturalWidth; c.height = sp.h = im.naturalHeight;
@@ -94,7 +104,7 @@ function load(name, src, clean) {
   (clean || []).forEach(function (r) { g.clearRect(r[0], r[1], r[2], r[3]); }); /* rope stubs: the real rope is drawn by projection */
   sp.v['0/0'] = c; sp.ok = true; dirty = true; request();
  };
- im.src = DIR + src + '.webp';
+ im.src = (dir || DIR) + src + '.webp';
 }
 function pick(name, fade, px) { /* px: wanted width in device pixels */
  var sp = sprites[name], l = 0;
@@ -137,7 +147,9 @@ var put = function (s, o) { o.s = s; cells[cell(s)].push(o); };
 
 /* trunk position across the sprite, width over height */
 var TREES = { tall: [205 / 415, 415 / 760], small: [184 / 372, 372 / 520], pair: [207 / 582, 582 / 760] };
-function tree(x, s, h, kind) { put(s, { t: 'tree', x: x, h: h, k: kind }); }
+/* the Alps ride: everything here is placed in its own metres; nothing stands near enough to the cloud to appear suddenly */
+var FIRST = 49;
+function tree(x, s, h, kind) { if (s >= FIRST) put(A + s, { t: 'tree', x: x, h: h, k: kind }); }
 (function () {
  var s, side, row, x, h, w;
  var glade = function (s, x) { return s > 82 && s < 126 && Math.abs(x) < 19; }; /* the gully is planted by hand */
@@ -159,15 +171,14 @@ function tree(x, s, h, kind) { put(s, { t: 'tree', x: x, h: h, k: kind }); }
  [[5.4, 97, 8, 'small'], [8.6, 93, 9, 'tall'], [5.2, 90, 8, 'tall'], [9.8, 98, 8.2, 'tall'], [-7.8, 98, 8, 'tall'], [-8.6, 93.5, 8.4, 'small'], [-7.2, 89, 8, 'tall'], [-11.5, 97, 9, 'tall'], [9.4, 87, 9, 'small'], [6.4, 94, 8, 'tall'], [-6.9, 95, 8, 'tall']].forEach(function (q) { tree(q[0], q[1], q[2], q[3]); });
 })();
 /* piste poles, and a snow fence along the open crest */
-[[4.6, 9], [4.8, 33], [-8.4, 15], [-8.2, 34], [4.4, 134], [4.9, 147], [4.5, 160], [4.8, 173], [4.6, 186], [-8.2, 142], [-8.1, 156], [-8.3, 170], [-8.2, 184], [-9, 226], [-9.2, 238], [-9.1, 250], [-9.3, 262], [-9, 274], [4.7, 308]].forEach(function (q) { put(q[1], { t: 'pole', x: q[0] }); });
-for (i = 0; i < 14; i++) put(233 + i * 3, { t: 'fence', x: 6.4 + .5 * Math.sin(i / 3), x2: 6.4 + .5 * Math.sin((i + 1) / 3) });
-LINE.slice(1, -1).forEach(function (q) { put(q[0], { t: 'tower' }); });
-put(23, { t: 'hut', x: 5.2, w: 2.8, h: 2.7 });
+[[4.8, 56], [-8.2, 60], [4.4, 134], [4.9, 147], [4.5, 160], [4.8, 173], [4.6, 186], [-8.2, 142], [-8.1, 156], [-8.3, 170], [-8.2, 184], [-9, 226], [-9.2, 238], [-9.1, 250], [-9.3, 262], [-9, 274], [4.7, 308]].forEach(function (q) { put(A + q[1], { t: 'pole', x: q[0] }); });
+for (i = 0; i < 14; i++) put(A + 233 + i * 3, { t: 'fence', x: 6.4 + .5 * Math.sin(i / 3), x2: 6.4 + .5 * Math.sin((i + 1) / 3) });
+LINE.slice(1, -1).forEach(function (q) { if (q[0] > SWAP2) put(q[0], { t: 'tower' }); });
 put(TOP + 5, { t: 'hut', x: 5.4, w: 3.6, h: 3 });
 put(TOP, { t: 'station' });
 
 /* strokes on the snow, cut into short runs and filed under the strip they lie in */
-function stroke(pts, w, a) { for (var i = 1; i < pts.length; i++) { var p = pts[i - 1], q = pts[i]; put(Math.min(p[1], q[1]), { t: 'ink', a: p, b: q, w: w, o: a }); } }
+function stroke(pts, w, a) { for (var i = 1; i < pts.length; i++) { var p = pts[i - 1], q = pts[i], m = Math.min(p[1], q[1]); if (m >= FIRST - 2) put(A + m, { t: 'ink', a: [p[0], A + p[1]], b: [q[0], A + q[1]], w: w, o: a }); } }
 (function () {
  var s, i, p, q, k;
  /* a pair of tracks per skier */
@@ -202,9 +213,9 @@ function drawTree(o, z) {
 var depth = function (y, z) { return (y - Ey) * sinP + (z - Ez) * cosP; };
 /* Something tall and close has its foot and its top at different depths, so it is drawn in bands, each at its
    own depth. list: [source y0, y1, metres below the top from, to]; cx: metres from the left edge to the axis. */
-function upright(name, x, top, z, w, cx, list) {
+function upright(name, x, top, z, w, cx, list, fade) {
  var sp = sprites[name], end = list[list.length - 1][3], a = depth(top, z), b = depth(top - end, z), mid = Math.max(1, (a + b) / 2);
- var im = pick(name, fadeAt(mid), w * F / mid * dpr), ky = im.height / sp.h;
+ var im = pick(name, fade === undefined ? fadeAt(mid) : fade, w * F / mid * dpr), ky = im.height / sp.h;
  var total = clamp(Math.ceil(Math.abs(a - b) / Math.max(.8, Math.min(a, b)) / .007), 1, 140);
  list.forEach(function (q) {
   var n = Math.max(1, Math.round(total * (q[3] - q[2]) / end)), h = (q[3] - q[2]) / n, i, ya, p, r, m;
@@ -213,7 +224,7 @@ function upright(name, x, top, z, w, cx, list) {
    p = proj(x, ya, z); r = proj(x, ya - h, z); if (r.y < -2 || p.y > H + 2) continue;
    m = 2 * F / (p.d + r.d);
    ctx.setTransform(m * dpr, 0, (r.x - p.x) / h * dpr, (r.y - p.y) / h * dpr, p.x * dpr, p.y * dpr);
-   ctx.drawImage(im, 0, (q[0] + (q[1] - q[0]) * i / n) * ky, im.width, (q[1] - q[0]) / n * ky, -cx, 0, w, h + (ya - h > top - end + .001 ? .6 / m : 0));
+   ctx.drawImage(im, 0, (q[0] + (q[1] - q[0]) * i / n) * ky, im.width, (q[1] - q[0])  / n * ky, -cx + (1 - (q[4] || 1)) * w * .5, 0, w * (q[4] || 1), h + (ya - h > top - end + .001 ? .6 / m : 0));
   }
  });
  flat();
@@ -230,10 +241,14 @@ function chair(kind, x, s) {
  }
  flat();
 }
-function tower(s) {
+function tower(s, base) {
  if (!sprites.tower.ok) return;
- var m = 5 / 431, c = 128 * m, top = R(s) + c, h = top - ground(-2.5, s) + .1;
- upright('tower', -2.5, top, Z(s), 510 * m, 262 * m, [[0, 212, 0, 212 * m], [212, 690, 212 * m, h - 70 * m], [690, 760, h - 70 * m, h]]);
+ var m = 5 / 431, c = 128 * m, top = R(s) + c, h = top - base + .1, y = 387 * m, end = h - 126 * m, close = Z(s) - Ez < 45, i, list = [[0, 212, 0, 212 * m], [212, 387, 212 * m, y]];
+ /* a tall mast is more rungs, not longer ones: one rung repeated, a little wider each time, or nine at once when far off */
+ var from = close ? 401 : 382, run = close ? 28 : 252, n = Math.max(1, Math.round((end - y) / (run * m)));
+ for (i = 0; i < n; i++) list.push([from, from + run, lerp(y, end, i / n), lerp(y, end, (i + 1) / n), close ? lerp(62, 69, (i + .5) / n) / 63.5 : 1]);
+ list.push([634, 690, end, h - 70 * m], [690, 760, h - 70 * m, h]);
+ upright('tower', -2.5, top, Z(s), 510 * m, 262 * m, list);
 }
 function face(pts, fill, lw, open) {
  /* cut off whatever lies behind the eye, so a wall we are passing keeps its shape */
@@ -330,23 +345,165 @@ function alps(p) {
  ctx.drawImage(im, r.x, r.y, w, h); /* one copy is always wider than the window */
 }
 
+/* ---------- 6b. the two cities: true sizes at true distances, on flat water ---------- */
+/* [sprite, x, metres along, height, paleness]; the drawing's own proportions give the width */
+var BRIDGE = 245, SPRX = -2.5;
+var MARKS = [
+ [['peak', 60, 2400, 552, 2], ['boc', -330, 1000, 367, 1], ['hsbc', -190, 1050, 179, 1], ['jardine', 160, 930, 179, 1], ['ifc', 285, 900, 412, 1]],
+ [['elizabeth', -262, BRIDGE + 720, 96, 1], ['stpauls', 168, BRIDGE + 540, 111, 1], ['shard', -108, BRIDGE + 520, 310, 1], ['gherkin', 72, BRIDGE + 390, 180, 1]]];
+/* [sprite, x when we are at the last figure, metres along, length, drift per metre we travel, that figure] */
+var BOATS = [[['junk', -31, 152, 26, .06, 50], ['ferry', 18.5, 100, 34, .12, 50]], [['boat', 24, 229, 30, .2, 165]]];
+var SHORE = [880, BRIDGE + 340], ENDS = [138, SWAP2 + 8], PUFF = [127, 276];
+/* low rooftops behind each waterfront: one stepped outline */
+var ROOFS = [[], []], RIPPLES = [];
+(function () {
+ [[70, 22, 80], [26, 8, 18]].forEach(function (q, c) { for (var x = -900; x < 900;) { var w = q[0] * (.4 + rnd()); ROOFS[c].push([x, x + w, q[1] + q[2] * rnd() * rnd()]); x += w; } });
+ /* ripples lie across the view, evenly over the water; each is dropped beyond its own distance, so far water is not crowded */
+ for (var z = 0; z < 560; z += .34) { var u = rnd(), far = 16 + 14 / (.045 + u); RIPPLES.push([(rnd() - .5) * 1.3 * Math.min(far, 230), z, .6 + rnd() * 1.6 + far * .012, rnd() < .5 ? 1 : -1, far]); }
+})();
+/* visibility: how far we can see at s. It closes to 20 m around each change of place */
+function sight(s) {
+ var a = s < 200 ? ss(96, 116, s) * (1 - ss(134, 157, s)) : ss(255, 272, s) * (1 - ss(283, 303, s));
+ return a <= 0 ? 0 : Math.exp(lerp(Math.log(8000), Math.log(20), a));
+}
+var sightNow = 0, veilAt = 0;
+function seen(d) { return sightNow ? 1 - ss(.3 * sightNow, sightNow, d) : 1; }
+/* Cloud: coming nearer, thin out all that is drawn so far, so each thing ends up as faint as its distance asks.
+   It is rubbed out rather than painted over: many thin coats of paper colour would drift in tint */
+function veil(d) {
+ if (!sightNow) return;
+ var q = seen(veilAt) / Math.max(1e-6, seen(d)); if (d > .1 && q > (sightNow < 30 ? .985 : .88)) return; /* exact where the places change, coarser (and cheaper) elsewhere */
+ veilAt = d; if (q > .999) return;
+ ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = 1 - q; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+}
+function mark(q) {
+ var sp = sprites[q[0]]; if (!sp.ok) return; var w = q[3] * sp.w / sp.h;
+ upright(q[0], q[1], water + q[3], q[2], w, w / 2, [[0, sp.h, 0, q[3]]], q[4]);
+}
+function roofs(c, z) {
+ var p = [[-900, water, z]]; ROOFS[c].forEach(function (q) { p.push([q[0], water + q[2], z], [q[1], water + q[2], z]); }); p.push([900, water, z]);
+ ctx.globalAlpha = .55; face(p, '#ebeaee', .8 * U); ctx.globalAlpha = 1;
+ /* the sea wall */
+ face([[-900, water, z - 12], [900, water, z - 12], [900, water + 4, z - 12], [-900, water + 4, z - 12]], PAPER, 1.1 * U);
+}
+function boat(q, s) {
+ var sp = sprites[q[0]]; if (!sp.ok) return; var h = q[3] * sp.h / sp.w, x = q[1] + q[4] * (s - q[5]), z = q[2], i;
+ upright(q[0], x, water + h, z, q[3], q[3] / 2, [[0, sp.h, 0, h]], 0);
+ for (i = 0; i < 3; i++) face([[x - q[3] * (.56 - .1 * i), water, z - .5 - i], [x + q[3] * (.5 - .13 * i), water, z - .5 - i]], null, 1.1 * U, true);
+}
+function ripples(s) {
+ var sets = [[], [], [], []];
+ RIPPLES.forEach(function (q) {
+  /* the pattern repeats every 420 m, far beyond what matters */
+  var z = Z(q[1]), a = proj(q[0] - q[2] / 2, water, z), b; if (z < Ez || !a || a.d < 3) return;
+  b = proj(q[0] + q[2] / 2, water, z); if (!b || b.x < 0 || a.x > W || a.y > H) return;
+  var o = seen(a.d) * (1 - .55 * ss(40, 260, a.d)) * (1 - ss(.8 * q[4], q[4], a.d)); if (o > .04) sets[Math.min(3, o * 4 | 0)].push(a, b, q[3]);
+ });
+ ctx.strokeStyle = INK; ctx.lineWidth = 1.1 * U;
+ sets.forEach(function (l, n) { ctx.globalAlpha = (n + .6) / 4 * .62; ctx.beginPath(); for (var i = 0; i < l.length; i += 3) { var a = l[i], b = l[i + 1]; ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo((a.x + b.x) / 2, a.y + l[i + 2] * Math.min(4, (b.x - a.x) * .1), b.x, b.y); } ctx.stroke(); });
+ ctx.globalAlpha = 1;
+}
+/* a lift tower's concrete footing, standing in the water */
+function footing(s) {
+ var z = Z(s), x0 = -4.3, x1 = -.7, y0 = water, y1 = water + 1.3, za = z - 1.8, zb = z + 1.8, lw = clamp(.05 * F / Math.max(3, z - Ez), .7, 2);
+ face([[x0, y1, za], [x1, y1, za], [x1, y1, zb], [x0, y1, zb]], WHITE, lw);
+ face([[x0, y0, za], [x1, y0, za], [x1, y1, za], [x0, y1, za]], TINT, lw);
+ face([[x0 - .8, y0, za - .5], [x1 + .9, y0, za - .5]], null, lw * .7, true);
+}
+/* the pier we set out from: a plank deck 2.2 m above the water, with a rail and a gap for the line */
+function pier() {
+ var y = water + 2.2, x0 = -9.5, x1 = 4.6, z1 = Z(15), z0 = Z(-6), z, x, i, near = Math.max(z0, Ez - 1), lw = function (z) { return clamp(.035 * F / Math.max(2, z - Ez), .6, 2); };
+ if (z1 < Ez) return;
+ face([[x0, y, near], [x1, y, near], [x1, y, z1], [x0, y, z1]], WHITE, lw(z1));
+ ctx.globalAlpha = .4; for (z = Math.ceil(near / .6) * .6; z < z1; z += .6) face([[x0, y, z], [x1, y, z]], null, lw(z) * .6, true); ctx.globalAlpha = 1;
+ function rail(xa, za, xb, zb) {
+  [.55, 1.1].forEach(function (h) { face([[xa, y + h, za], [xb, y + h, zb]], null, lw((za + zb) / 2) * 1.3, true); });
+ }
+ function post(x, z) { face([[x - .05, y, z], [x + .05, y, z], [x + .05, y + 1.18, z], [x - .05, y + 1.18, z]], TINT, lw(z)); }
+ rail(x0, z1, -7.2, z1); rail(2.2, z1, x1, z1); [x0, -7.2, 2.2, x1].forEach(function (x) { post(x, z1); });
+ for (i = 7; i > 0; i--) { z = z1 - i * 2 + 2; [x0, x1].forEach(function (x) { rail(x, Math.max(near, z - 2), x, z); if (z - 2 > Ez) post(x, z - 2); }); }
+}
+/* Tower Bridge stands square across the line: 61 m clear between towers 65 m high. The drawing sets the picture from
+   far off; close to, the road is drawn as a real roadway with depth, because we look down on it as we go over. */
+function bridge(s) {
+ var sp = sprites.bridge; if (!sp.ok) return;
+ var mx = 61 / 400, my = 65 / 484, z = Z(BRIDGE), d = z - Ez, near = 1 - ss(46, 66, d), lw = clamp(.07 * F / Math.max(6, d), .7, 2);
+ if (d > 14) upright('bridge', SPRX, water + 65, z, 1600 * mx, 800 * mx, [[0, 484, 0, 65]], 0);
+ if (near > 0) {
+  ctx.globalAlpha = near;
+  var y = water + ROAD, x0 = SPRX - 30.5, x1 = SPRX + 30.5, za = z - 7, zb = z + 7, i, x;
+  face([[x0, y - 2.6, zb], [x1, y - 2.6, zb], [x1, y + 1.2, zb], [x0, y + 1.2, zb]], TINT, lw);
+  face([[x0, y, za], [x1, y, za], [x1, y, zb], [x0, y, zb]], WHITE, lw);
+  [za + 2.6, zb - 2.6].forEach(function (q) { face([[x0, y, q], [x1, y, q]], null, lw * .8, true); });
+  for (x = x0 + 1; x < x1; x += 5) face([[x, y, z - .08], [x + 2.4, y, z - .08], [x + 2.4, y, z + .08], [x, y, z + .08]], INK, 0);
+  bus(s, z - 2);
+  ctx.globalAlpha = near;
+  face([[x0, y - 2.6, za], [x1, y - 2.6, za], [x1, y + 1.2, za], [x0, y + 1.2, za]], WHITE, lw);
+  face([[x0, y - .2, za], [x1, y - .2, za]], null, lw * .8, true); face([[x0, y + .95, za], [x1, y + .95, za]], null, lw * .8, true);
+  for (i = 0; i < 25; i++) { x = lerp(x0, x1, i / 24); face([[x, y - 2.6, za], [x, y + 1.2, za]], null, lw * .7, true); if (i < 24) face([[x, y - (i % 2 ? .2 : 2.6), za], [lerp(x0, x1, (i + 1) / 24), y - (i % 2 ? 2.6 : .2), za]], null, lw * .5, true); }
+  ctx.globalAlpha = 1;
+ }
+ if (near < 1) { ctx.globalAlpha = 1 - near; bus(s, z - .5); ctx.globalAlpha = 1; }
+}
+var ROAD = 10.8;
+function bus(s, z) {
+ var sp = sprites.bus; if (!sp.ok) return; var x = -21 + .46 * (s - 158);
+ if (Math.abs(x - SPRX) > 26) return; /* behind the bridge's towers */
+ upright('bus', x, water + ROAD + 4.4, z, 11, 5.5, [[0, sp.h, 0, 4.4]], 0);
+}
+/* the bank of cloud the rope runs into: soft paper, with a few faint lines along its top until we are close */
+function puff(c) {
+ var s0 = PUFF[c], z = Z(s0), y = R(s0) - 1.5, q = proj(-2.5, y, z); if (!q || q.d < 2) return;
+ var m = F / q.d, a = ss(7, 20, q.d), line = ss(22, 45, q.d) * .75; if (!a) return;
+ [[-16, -3, 6], [16, -3, 6], [-9.5, 0, 9], [10, -.5, 8.5], [-3.5, 2.5, 10], [4, 1.5, 10], [0, -2, 10]].forEach(function (b) {
+  var x = q.x + b[0] * m, v = q.y - b[1] * m, g = ctx.createRadialGradient(x, v, 0, x, v, b[2] * m);
+  g.addColorStop(0, 'rgba(245,242,235,' + a + ')'); g.addColorStop(.6, 'rgba(245,242,235,' + .92 * a + ')'); g.addColorStop(1, 'rgba(245,242,235,0)');
+  ctx.fillStyle = g; ctx.fillRect(x - b[2] * m, v - b[2] * m, 2 * b[2] * m, 2 * b[2] * m);
+ });
+ if (!line) return;
+ ctx.globalAlpha = line; ctx.strokeStyle = '#8d92a8'; ctx.lineWidth = 1.1 * U; ctx.beginPath();
+ [[-3.5, 1.8, 6.2, 3.3, 5.5], [4.6, 1, 5.4, 4.1, 6.1], [-11, -1.2, 4.4, 3.1, 4.9], [11.5, -1.6, 4, 4.5, 6.2]].forEach(function (b) { ctx.moveTo(q.x + (b[0] + b[2] * Math.cos(b[3])) * m, q.y + (-b[1] + b[2] * Math.sin(b[3])) * m); ctx.arc(q.x + b[0] * m, q.y - b[1] * m, b[2] * m, b[3], b[4]); });
+ ctx.stroke(); ctx.globalAlpha = 1;
+}
+function city(c, s) {
+ var items = [], k, v, end = Math.max(ENDS[c], s + 24), add = function (z, fn) { if (z - Ez > .8 && seen(z - Ez) > .015) items.push([z, fn]); };
+ water = c === HK ? SEA : THAMES;
+ ripples(s);
+ veilAt = 9000;
+ MARKS[c].forEach(function (q) { add(q[2], function () { mark(q); }); });
+ add(SHORE[c] + 12, function () { roofs(c, SHORE[c] + 12); });
+ BOATS[c].forEach(function (q) { add(q[2], function () { boat(q, s); }); });
+ LINE.slice(1, -1).forEach(function (q) { if (placeAt(q[0]) === c) add(Z(q[0]), function () { footing(q[0]); tower(q[0], water + 1.2); }); });
+ for (k = 1; (v = s + 13 * k) < end; k++) (function (v, k) { add(Z(v), function () { chair(k % 4 === 3 ? 'empty' : 'riders', 0, v); }); })(v, k);
+ for (k = Math.ceil(2 * s / 13); (v = 13 * k + 3 - s) < end; k++) if (v > s + 1) (function (v) { add(Z(v), function () { chair('empty', -5, v); }); })(v);
+ for (v = Math.floor(s / STEP) * STEP; v < end; v += STEP) (function (v) { add(Z(v + STEP) + .01, function () { ropes(v); }); })(v);
+ add(Z(PUFF[c]), function () { puff(c); });
+ if (c === HK && s < 16) items.push([Z(15) - .01, pier]);
+ if (c === LN) add(Z(BRIDGE), function () { bridge(s); });
+ items.sort(function (a, b) { return b[0] - a[0]; });
+ items.forEach(function (q) { veil(q[0] - Ez); q[1](); });
+ veil(0);
+}
+
 var COLS = [-260, -170, -110, -75, -50, -34, -22, -14, -8, -4, 0, 4, 8, 14, 22, 34, 50, 75, 110, 170, 260];
 /* skiers: when we are at the first figure, they are at the second, on a line this far across. They move only as we do. */
-var SKIERS = [[4, 19, 2.4], [4, 33, 1.6], [88, 102, 1.2], [88, 98.5, -3.6], [141, 151, 2.2], [141, 165, -7], [237, 248, 2.6], [237, 263, -6.8], [288, 302, 2.4]];
+var SKIERS = [[88, 102, 1.2], [88, 98.5, -3.6], [141, 151, 2.2], [141, 165, -7], [237, 248, 2.6], [237, 263, -6.8], [288, 302, 2.4]];
 var sNow = 0, cam = null;
 function draw(f) {
  var po = pose(f), s = metres(f), p = po.p; sNow = s;
  cam = { W: W, H: H, F: F, pitch: p, eye: [0, po.y, po.z], swing: 0 };
  sinP = Math.sin(p); cosP = Math.cos(p); Ey = R(s) - ROPE + po.y; Ez = Z(s) + po.z;
- flat(); ctx.globalAlpha = 1; ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
+ flat(); ctx.globalAlpha = 1; ctx.clearRect(0, 0, W, H); /* the paper is the window's own background */
  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.lineCap = ctx.lineJoin = 'round';
- alps(p);
+ sightNow = sight(s);
+ if (placeAt(s) !== AL) { city(placeAt(s), s); range(p, f); return; }
+ alps(p); veilAt = 9000;
 
  /* what moves with the rope: our line keeps its distance, the return line comes at twice our speed */
  var live = {}, add = function (sv, o) { o.s = sv; var c = cell(sv); (live[c] = live[c] || []).push(o); }, k, v;
  for (k = 1; (v = s + 13 * k) < TOP - 4; k++) add(v, { t: 'chair', x: 0, k: k % 4 === 3 ? 'empty' : 'riders' });
- for (k = Math.ceil(2 * s / 13); (v = 13 * k + 6 - s) < TOP - 4; k++) if (v > s + 1) add(v, { t: 'chair', x: -5, k: 'empty' });
- SKIERS.forEach(function (q, i) { var u = q[1] - .55 * (s - q[0]); if (u < TOP - 2 && u > s) add(u, { t: 'skier', x: q[2] + 1.1 * Math.sin(u / 5 + i), l: Math.cos(u / 5 + i) }); });
+ for (k = Math.ceil(2 * s / 13); (v = 13 * k + 3 - s) < TOP - 4; k++) if (v > s + 1) add(v, { t: 'chair', x: -5, k: 'empty' });
+ SKIERS.forEach(function (q, i) { i += 2; var u = q[1] - .55 * (s - A - q[0]) + A; if (u < TOP - 2 && u > s) add(u, { t: 'skier', x: q[2] + 1.1 * Math.sin((u - A) / 5 + i), l: Math.cos((u - A) / 5 + i) }); });
 
  var first = Math.max(0, cell(s) - 1), rows = [], i, j, c, q, a, b;
  for (i = first; i <= N; i++) { var sv = S0 + i * STEP, row = []; for (j = 0; j < COLS.length; j++) row.push(proj(COLS[j], ground(COLS[j], sv), Z(sv))); rows[i] = row; }
@@ -354,6 +511,7 @@ function draw(f) {
 
  var late = [];
  for (i = N - 1; i >= first; i--) {
+  var away = Z(S0 + i * STEP) - Ez; if (seen(away) < .015) continue; veil(Math.max(.2, Z(S0 + (i + 1) * STEP) - Ez));
   var far = rows[i + 1], near = rows[i], ok = true;
   for (j = 0; j < COLS.length; j++) if (!far[j] || !near[j]) ok = false;
   if (ok) {
@@ -373,10 +531,11 @@ function draw(f) {
   ropes(S0 + i * STEP);
   if (live[i]) solid = solid.concat(live[i]);
   solid.sort(function (a, b) { return b.s - a.s; });
-  for (j = 0; j < solid.length; j++) { c = solid[j]; var z = Z(c.s); if (z - Ez < .8) continue;
-   if (c.t === 'tree') drawTree(c, z); else if (c.t === 'chair') chair(c.k, c.x, c.s); else if (c.t === 'tower') tower(c.s);
+  for (j = 0; j < solid.length; j++) { c = solid[j]; var z = Z(c.s); if (z - Ez < .8 || seen(z - Ez) < .015) continue; veil(z - Ez);
+   if (c.t === 'tree') drawTree(c, z); else if (c.t === 'chair') chair(c.k, c.x, c.s); else if (c.t === 'tower') tower(c.s, ground(-2.5, c.s));
    else if (c.t === 'hut') hut(c, z); else if (c.t === 'station') station(z); else if (c.t === 'skier') skier(c.x, c.s, c.l); else if (c.t === 'pole') pole(c.x, c.s); else if (c.t === 'fence') fence(c, z); }
  }
+ veil(0);
  range(p, f);
 }
 function ropes(s) {
@@ -411,7 +570,7 @@ function skyline(from) {
  rangeEl.appendChild(im);
 });
 function range(p, f) {
- var o = ss(.90, .975, f); rangeEl.style.opacity = o; rangeEl.style.visibility = o ? 'visible' : 'hidden';
+ var o = ss(.955, .988, f); rangeEl.style.opacity = o; rangeEl.style.visibility = o ? 'visible' : 'hidden';
  if (!o) return;
  var r = rangeAt(p); rangeEl.style.transform = 'translate(' + (view.offsetLeft + r.x) + 'px,' + (view.offsetTop + r.y) + 'px) scale(' + r.k + ')';
 }
@@ -478,6 +637,8 @@ load('riders', 'chair-ahead', [[228, 0, 27, 49], [228, 77, 26, 50]]);
 load('empty', 'chair-empty', [[284, 0, 30, 34], [252, 60, 32, 56]]);
 load('tower', 'tower', [[0, 80, 41, 43], [469, 80, 41, 43], [80, 207, 32, 45], [396, 207, 32, 45]]);
 load('tall', 'spruce-tall'); load('small', 'spruce-small'); load('pair', 'spruce-pair'); load('alps', 'alps-range');
+['peak', 'boc', 'hsbc', 'jardine', 'ifc', 'ferry', 'junk'].forEach(function (n) { load(n, 'hk-' + n, null, CITY); });
+['bridge', 'shard', 'gherkin', 'stpauls', 'elizabeth', 'bus', 'boat'].forEach(function (n) { load(n, 'ldn-' + n, null, CITY); });
 
 window.LiftScene = {
  cam: function () { return cam; },
